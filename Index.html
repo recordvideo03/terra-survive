@@ -1,0 +1,3552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRA SURVIVE — Field Atlas of Human Resilience</title>
+  <meta name="description" content="실시간 3D 지구본, 대한민국 실전 지형·재난 대응, 한옥 구조 지리 판독기, 3D CAD 쉘터 분해도, 생존 물품 조립 매뉴얼" />
+  <meta property="og:title" content="TERRA SURVIVE — Field Atlas of Human Resilience" />
+  <meta property="og:description" content="실시간 낮·밤 3D 지구본부터 대한민국 재난 대응, 한옥 판독, 3D 쉘터 블루프린트까지 담은 인터랙티브 생존 도감" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#080A0E" />
+
+  <!-- Tailwind CSS, Three.js & Leaflet High-Resolution Cartography -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Editorial & Technical Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ======================================================================
+       FOCUSED RED DOT DESIGN SYSTEM — 3 DISCIPLINED TOKENS
+       1. Calm Archival Stone (#F6F5F1) & Velvet Obsidian (#080A0E)
+       2. Single Accent: Signal Vermilion (#D94326)
+       3. Hairline Grids & Generous Whitespace (Zero Visual Noise)
+       ====================================================================== */
+    :root {
+      --space: #080A0E;
+      --stone: #F6F5F1;
+      --white: #FFFFFF;
+      --ink: #141517;
+      --muted: #6E7176;
+      --rule: rgba(20, 21, 23, 0.11);
+      --rule-dark: rgba(255, 255, 255, 0.12);
+      --vermilion: #D94326;
+      --sage: #245947;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--space);
+      color: var(--ink);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.mode-monograph {
+      background-color: var(--stone);
+      color: var(--ink);
+    }
+
+    .font-display { font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif; }
+    .font-serif-ed { font-family: 'Instrument Serif', Georgia, serif; }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ultra-Clean Floating Navigation Header */
+    #topHeader {
+      height: 60px;
+      transition: background-color 0.32s ease, border-color 0.32s ease, color 0.32s ease;
+    }
+    #topHeader.theme-dark {
+      background: linear-gradient(to bottom, rgba(8, 10, 14, 0.78), rgba(8, 10, 14, 0.38));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #F4F4F0;
+    }
+    #topHeader.theme-light {
+      background: rgba(246, 245, 241, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+    }
+
+    .nav-tab {
+      position: relative;
+      height: 60px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      opacity: 0.48;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      .nav-tab { padding: 0 14px; }
+    }
+    .nav-tab:hover { opacity: 0.92; }
+    .nav-tab.active { opacity: 1; font-weight: 600; }
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2px;
+      background: var(--vermilion);
+    }
+
+    /* Quiet Floating Glass Pill (Atlas Only) */
+    .glass-quiet {
+      background: rgba(11, 14, 19, 0.56);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #F4F4F0;
+    }
+
+    /* Monochrome Architectural Monograph Plate */
+    .plate-surface {
+      background: var(--white);
+      border: 1px solid var(--rule);
+    }
+    .cad-grid {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(rgba(20, 21, 23, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(20, 21, 23, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid var(--rule);
+    }
+
+    /* Precision Solar Scrubber */
+    input[type="range"].solar-line {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.28);
+      outline: none;
+    }
+    input[type="range"].solar-line::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--vermilion);
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+    input[type="range"].solar-line::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--vermilion);
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+    }
+
+    /* Seamless Dual-Scale Transition: 3D Globe -> High-Res Slippy Terrain Map */
+    #globeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #globeCanvas:active { cursor: grabbing; }
+
+    #detailMapStage {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      background: #0B0E14;
+    }
+    #detailMapStage.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+    #detailMap {
+      width: 100%;
+      height: 100%;
+      background: #0B0E14;
+    }
+
+    /* Editorial Leaflet Overrides */
+    .leaflet-control-attribution {
+      background: rgba(8, 10, 14, 0.55) !important;
+      color: rgba(255, 255, 255, 0.45) !important;
+      font-family: 'JetBrains Mono', monospace !important;
+      font-size: 9px !important;
+      padding: 2px 6px !important;
+    }
+    .leaflet-control-attribution a { color: rgba(255, 255, 255, 0.65) !important; }
+    .leaflet-popup-content-wrapper {
+      background: rgba(14, 17, 22, 0.92) !important;
+      backdrop-filter: blur(14px);
+      color: #F4F4F0 !important;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 2px !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+      padding: 2px;
+    }
+    .leaflet-popup-tip { background: rgba(14, 17, 22, 0.92) !important; }
+    .leaflet-popup-close-button { color: rgba(255, 255, 255, 0.6) !important; }
+
+    /* Custom Pulsing Map Waypoint Markers */
+    .waypoint-pin {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .waypoint-pin .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid #D94326;
+      background: rgba(217, 67, 38, 0.18);
+      animation: pinPulse 2.2s infinite ease-out;
+    }
+    .waypoint-pin .core {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #D94326;
+      border: 1.5px solid #FFFFFF;
+      z-index: 2;
+    }
+    .gps-map-dot {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gps-map-dot .pulse {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(52, 199, 89, 0.35);
+      animation: pinPulse 2s infinite ease-out;
+    }
+    .gps-map-dot .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #34C759;
+      border: 2px solid #FFFFFF;
+      z-index: 2;
+      box-shadow: 0 0 10px rgba(52, 199, 89, 0.7);
+    }
+    @keyframes pinPulse {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* Editorial Slide-Over Field Sheet */
+    #fieldSheet {
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #fieldSheet.closed {
+      transform: translateX(100%);
+    }
+
+    /* CAD Layer Toggle Pills */
+    .layer-pill {
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.18s ease;
+    }
+    .layer-pill.active {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    /* Firearms-Grade 3D Technical Blueprint Studio (Module 04) */
+    .bp-viewport {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #11243B 0%, #0A1524 68%, #07101C 100%);
+      border: 1px solid #1C3654;
+      overflow: hidden;
+      user-select: none;
+    }
+    .bp-viewport::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(116, 185, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(116, 185, 255, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #shelter3DCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+      position: relative;
+      z-index: 2;
+    }
+    #shelter3DCanvas:active { cursor: grabbing; }
+    .bp-callout {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.2s ease;
+    }
+    .bp-callout-tag {
+      background: rgba(7, 16, 28, 0.84);
+      border: 1px solid rgba(138, 200, 255, 0.38);
+      color: #E2F1FF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+    .bp-callout-tag.is-hazard {
+      border-color: rgba(217, 67, 38, 0.85);
+      color: #FF8E78;
+    }
+    .bp-callout-tag.is-insul {
+      border-color: rgba(74, 222, 128, 0.6);
+      color: #9CF5BE;
+    }
+    .bp-callout-tag.is-active-step {
+      background: rgba(217, 67, 38, 0.92);
+      border-color: #FFFFFF;
+      color: #FFFFFF;
+      box-shadow: 0 0 14px rgba(217, 67, 38, 0.55);
+    }
+    input[type="range"].bp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 2px;
+      background: rgba(138, 200, 255, 0.3);
+      outline: none;
+    }
+    input[type="range"].bp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      background: #D94326;
+      border: 1.5px solid #FFFFFF;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+    input[type="range"].bp-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      background: #D94326;
+      border: 1.5px solid #FFFFFF;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+
+    /* Botanical Specimen Photo Frame */
+    .specimen-photo-box {
+      position: relative;
+      overflow: hidden;
+      background: #ECEAE3;
+      cursor: zoom-in;
+    }
+    .specimen-photo-box img {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+    .specimen-photo-box:hover img {
+      transform: scale(1.06);
+    }
+
+    /* Subtle Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 124, 130, 0.3); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== FLOATING 60PX MINIMAL HEADER ==================== -->
+  <header id="topHeader" class="theme-dark fixed top-0 left-0 right-0 z-50">
+    <div class="max-w-[1560px] mx-auto px-4 sm:px-8 h-full flex items-center justify-between gap-3">
+      <!-- Brand Signature -->
+      <button onclick="switchModule('atlas')" class="flex items-center gap-2.5 shrink-0 text-left group">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#D94326] transition-transform group-hover:scale-125"></span>
+        <span class="font-display text-[12px] sm:text-[13px] font-semibold tracking-[0.14em] uppercase">TERRA SURVIVE</span>
+      </button>
+
+      <!-- 5 Quiet Numbered Sections -->
+      <nav class="flex items-center overflow-x-auto no-scrollbar h-full">
+        <button onclick="switchModule('atlas')" id="nav-atlas" class="nav-tab active whitespace-nowrap">
+          <span class="font-mono-tech text-[10px] opacity-55">01</span><span>Atlas</span>
+        </button>
+        <button onclick="switchModule('korea')" id="nav-korea" class="nav-tab whitespace-nowrap">
+          <span class="font-mono-tech text-[10px] opacity-55">02</span><span>Korea</span>
+        </button>
+        <button onclick="switchModule('hanok')" id="nav-hanok" class="nav-tab whitespace-nowrap">
+          <span class="font-mono-tech text-[10px] opacity-55">03</span><span>Hanok</span>
+        </button>
+        <button onclick="switchModule('shelter')" id="nav-shelter" class="nav-tab whitespace-nowrap">
+          <span class="font-mono-tech text-[10px] opacity-55">04</span><span>Shelter</span>
+        </button>
+        <button onclick="switchModule('craft')" id="nav-craft" class="nav-tab whitespace-nowrap">
+          <span class="font-mono-tech text-[10px] opacity-55">05</span><span>Craft</span>
+        </button>
+      </nav>
+
+      <!-- Live Time & Rule of 3s -->
+      <div class="hidden md:flex items-center gap-5 shrink-0">
+        <span id="headerClock" class="font-mono-tech text-[11px] opacity-60 tracking-[0.04em]">KST --:--</span>
+        <button onclick="toggleRuleModal(true)" class="text-[11px] font-mono-tech tracking-[0.08em] opacity-75 hover:opacity-100 hover:text-[#D94326] transition">
+          RULE OF 3s
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- MODULE 01: DUAL-SCALE ATLAS (3D ORBITAL EARTH -> HIGH-RES TERRAIN MAP) -->
+  <!-- ====================================================================== -->
+  <section id="module-atlas" class="relative w-screen h-[100dvh] bg-[#080A0E] overflow-hidden">
+    <!-- Layer A: Three.js Real-Time Orbital Earth -->
+    <canvas id="globeCanvas"></canvas>
+
+    <!-- Layer B: Seamless Ultra-Sharp High-Resolution Satellite/Topo Map (On Country/GPS Zoom) -->
+    <div id="detailMapStage">
+      <div id="detailMap"></div>
+      <!-- Subtle Atmospheric Vignette Edge -->
+      <div class="pointer-events-none fixed inset-0 shadow-[inset_0_0_90px_rgba(8,10,14,0.45)] z-[400]"></div>
+    </div>
+
+    <!-- Top-Center Controls (Visible in High-Res Zoomed Terrain View) -->
+    <div id="zoomToolbar" class="hidden fixed top-[72px] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 max-w-[94vw] overflow-x-auto no-scrollbar">
+      <button onclick="exitDetailZoom()" class="glass-quiet px-3.5 sm:px-4 py-2 rounded-full font-mono-tech text-[10px] sm:text-[11px] tracking-[0.08em] hover:border-[#D94326] transition flex items-center gap-1.5 shrink-0">
+        <span class="text-[#D94326]">←</span>
+        <span>3D ORBIT</span>
+        <span class="opacity-40 text-[10px] hidden sm:inline">ESC</span>
+      </button>
+
+      <!-- High-Res Map Layer Switcher -->
+      <div class="glass-quiet p-1 rounded-full flex items-center gap-0.5 shrink-0">
+        <button onclick="setDetailBasemap('satellite')" id="bm-satellite" class="px-2.5 sm:px-3 py-1 rounded-full font-mono-tech text-[9.5px] sm:text-[10px] tracking-[0.06em] bg-white text-[#141517] font-semibold transition">SATELLITE</button>
+        <button onclick="setDetailBasemap('topo')" id="bm-topo" class="px-2.5 sm:px-3 py-1 rounded-full font-mono-tech text-[9.5px] sm:text-[10px] tracking-[0.06em] text-white/70 hover:text-white transition">TOPO</button>
+        <button onclick="setDetailBasemap('dark')" id="bm-dark" class="px-2.5 sm:px-3 py-1 rounded-full font-mono-tech text-[9.5px] sm:text-[10px] tracking-[0.06em] text-white/70 hover:text-white transition">DARK</button>
+      </div>
+
+      <!-- Custom Minimal Zoom +/- -->
+      <div class="glass-quiet p-1 rounded-full hidden sm:flex items-center gap-0.5 shrink-0">
+        <button onclick="zoomDetailMap(1)" class="w-7 h-7 rounded-full hover:bg-white/15 font-mono-tech text-sm leading-none transition" title="Zoom In">+</button>
+        <button onclick="zoomDetailMap(-1)" class="w-7 h-7 rounded-full hover:bg-white/15 font-mono-tech text-sm leading-none transition" title="Zoom Out">−</button>
+      </div>
+
+      <!-- Toggle Field Sheet Button (when closed) -->
+      <button onclick="toggleFieldSheet()" id="reopenSheetBtn" class="hidden glass-quiet px-3.5 py-2 rounded-full font-mono-tech text-[10px] tracking-[0.08em] hover:border-white/40 transition shrink-0">
+        FIELD NOTES
+      </button>
+    </div>
+
+    <!-- Top-Left Pure Typographic Telemetry (Quiet, Minimalist; hides on mobile during map zoom) -->
+    <div id="topLeftHud" class="fixed top-[76px] sm:top-[80px] left-4 sm:left-8 z-20 pointer-events-none select-none">
+      <div class="flex items-center gap-2.5">
+        <span id="hudSolarPhase" class="font-mono-tech text-[10px] tracking-[0.14em] text-[#D94326] uppercase">DAYLIGHT</span>
+        <span class="w-3 h-[1px] bg-white/25"></span>
+        <span id="hudSolarElev" class="font-mono-tech text-[10px] text-white/55">+12.4°</span>
+      </div>
+      <div id="hudClock" class="font-display text-3xl sm:text-[42px] font-medium tracking-tight text-white leading-none mt-1.5">22:52</div>
+      <div id="hudDate" class="font-mono-tech text-[10px] text-white/45 tracking-[0.08em] mt-1.5">2026.12.20 SUN · KST</div>
+
+      <div class="mt-3 sm:mt-4 flex items-center gap-2 pointer-events-auto">
+        <button onclick="syncUserGPS(true)" id="gpsBtn" class="glass-quiet px-3 py-1.5 rounded-full font-mono-tech text-[10px] tracking-[0.08em] hover:border-white/35 transition flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
+          <span id="hudGpsCoords">36.45°N 127.12°E</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Quiet Solar Terminator Control (Stacked neatly above Region Strip on Mobile) -->
+    <div id="orbitalSolarBar" class="fixed bottom-[68px] sm:bottom-6 left-4 sm:left-8 z-20 w-[228px] sm:w-[260px] glass-quiet px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-[2px] space-y-2 transition-opacity duration-300">
+      <div class="flex items-center justify-between font-mono-tech text-[9px] tracking-[0.12em]">
+        <span class="text-white/50">SOLAR CYCLE</span>
+        <span id="hudScrubLabel" class="text-white/90">LIVE · 22:52</span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span class="font-mono-tech text-[9px] text-white/35">00</span>
+        <input type="range" id="solarScrubber" min="0" max="1440" step="1" value="1372" oninput="onScrubSolar(this.value)" class="solar-line" />
+        <span class="font-mono-tech text-[9px] text-white/35">24</span>
+      </div>
+      <div class="flex items-center justify-between pt-0.5 font-mono-tech text-[9px] tracking-[0.1em]">
+        <button onclick="toggleRotationPlay()" id="btnPlayRot" class="text-white/65 hover:text-white transition">PLAY ROTATION</button>
+        <button onclick="setLiveSolarMode()" id="btnLiveNow" class="text-[#D94326] font-semibold transition">● LIVE</button>
+      </div>
+    </div>
+
+    <!-- Bottom-Right Minimal Region Selector Strip -->
+    <div class="fixed bottom-4 sm:bottom-6 right-4 sm:right-8 left-4 sm:left-[310px] z-20 flex justify-start sm:justify-end pointer-events-none">
+      <div id="regionStrip" class="glass-quiet px-1.5 sm:px-2 py-1.5 rounded-[2px] flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full pointer-events-auto"></div>
+    </div>
+
+    <!-- Slide-Over Editorial Field Sheet (Calm White/Stone Monograph Sheet on Right) -->
+    <aside id="fieldSheet" class="closed fixed top-[60px] right-0 bottom-0 w-full sm:w-[400px] z-30 bg-[#F6F5F1]/96 backdrop-blur-xl text-[#141517] border-l border-[#141517]/12 flex flex-col shadow-2xl">
+      <div id="fieldSheetBody" class="flex-1 overflow-y-auto p-6 sm:p-8 space-y-7"></div>
+    </aside>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- EDITORIAL MONOGRAPH WRAPPER (MODULES 02—05, CALM RED DOT LIGHT MODE)   -->
+  <!-- ====================================================================== -->
+  <main id="monographMain" class="hidden pt-[60px] min-h-screen bg-[#F6F5F1] text-[#141517]">
+
+    <!-- ==================================================================== -->
+    <!-- MODULE 02: KOREA FIELD PROTOCOL                                      -->
+    <!-- ==================================================================== -->
+    <section id="module-korea" class="hidden max-w-[1280px] mx-auto px-5 sm:px-10 py-14 sm:py-20 space-y-24">
+      <!-- Calm Exhibition Masthead -->
+      <header class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[#141517]/12 items-end">
+        <div class="lg:col-span-7 space-y-3">
+          <div class="font-mono-tech text-[11px] tracking-[0.16em] text-[#D94326] uppercase">02 / PENINSULAR FIELD MANUAL</div>
+          <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.12]">대한민국 실전 지형과<br/>재난 대응 프로토콜</h1>
+        </div>
+        <p class="lg:col-span-5 text-sm text-[#6E7176] leading-[1.8] font-normal">
+          국토의 70%가 산지인 동고서저(東高西低) 지형 특성부터 구황식물·맹독초의 형태학적 감별, 전시 민방위 경보 음파, 72시간 비상 생존 배낭 하중 교정까지 실전 생존의 핵심만 정제했습니다.
+        </p>
+      </header>
+
+      <!-- 02.1 TOPOGRAPHY CROSS-SECTION -->
+      <article class="space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono-tech text-[11px] tracking-[0.12em] text-[#6E7176]">02.1 — TOPOGRAPHY</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">한반도 동고서저 횡단면 및 4대 지형 공략</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="selectKrZone('urban')" id="krz-urban" class="px-3.5 py-1.5 text-xs font-medium transition">도심</button>
+            <button onclick="selectKrZone('mountain')" id="krz-mountain" class="px-3.5 py-1.5 text-xs font-medium transition">산악</button>
+            <button onclick="selectKrZone('river')" id="krz-river" class="px-3.5 py-1.5 text-xs font-medium transition">하천</button>
+            <button onclick="selectKrZone('coast')" id="krz-coast" class="px-3.5 py-1.5 text-xs font-medium transition">해안</button>
+          </div>
+        </div>
+
+        <div class="cad-grid p-6 sm:p-8 overflow-x-auto">
+          <svg viewBox="0 0 920 205" class="w-full min-w-[640px] h-auto">
+            <g stroke="#141517" stroke-width="0.5" stroke-dasharray="2 5" opacity="0.22">
+              <line x1="0" y1="45" x2="920" y2="45"/><line x1="0" y1="95" x2="920" y2="95"/><line x1="0" y1="145" x2="920" y2="145"/>
+            </g>
+            <g font-family="JetBrains Mono" font-size="9" fill="#6E7176">
+              <text x="6" y="42">1,700M</text><text x="6" y="92">800M</text><text x="6" y="142">0M MSL</text>
+            </g>
+            <rect x="0" y="145" width="150" height="60" fill="#141517" opacity="0.05"/>
+            <rect x="770" y="145" width="150" height="60" fill="#141517" opacity="0.09"/>
+            <path d="M0 170 L95 160 L150 145 L245 134 L350 140 L455 114 L585 68 L675 34 L735 74 L775 148 L840 192 L920 200 L920 205 L0 205 Z" fill="#F6F5F1" stroke="#141517" stroke-width="1.4"/>
+            <g stroke="#141517" stroke-width="1" fill="#FFFFFF">
+              <rect x="225" y="110" width="11" height="25"/><rect x="239" y="98" width="13" height="37"/><rect x="255" y="114" width="10" height="21"/>
+            </g>
+            <circle cx="675" cy="34" r="3.5" fill="#D94326"/>
+            <g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle">
+              <text x="76" y="135" fill="#6E7176">WEST SEA · TIDAL 9M</text>
+              <text x="245" y="88">URBAN BASIN</text>
+              <text x="350" y="128" fill="#6E7176">GEUM · HAN RIVER</text>
+              <text x="675" y="20" fill="#D94326">TAEBAEK RANGE (70%)</text>
+              <text x="845" y="135" fill="#6E7176">EAST SEA · DEEP SHELF</text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="krZoneDetail" class="grid grid-cols-1 md:grid-cols-4 gap-8 pt-2"></div>
+      </article>
+
+      <!-- 02.2 BOTANICAL IDENTIFICATION PLATES -->
+      <article class="space-y-8 pt-12 border-t border-[#141517]/12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <div class="font-mono-tech text-[11px] tracking-[0.12em] text-[#6E7176]">02.2 — BOTANICAL SPECIMEN PLATES</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">구황식물과 치명적 맹독초 실물 사진 비교</h2>
+          </div>
+          <span class="font-mono-tech text-[10px] text-[#6E7176] tracking-[0.06em]">CLICK PHOTO TO INSPECT SPECIMEN ↗</span>
+        </div>
+        <div id="botanicalPlatesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+      </article>
+
+      <!-- 02.3 CIVIL DEFENSE & WARTIME ACOUSTICS -->
+      <article class="space-y-8 pt-12 border-t border-[#141517]/12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono-tech text-[11px] tracking-[0.12em] text-[#D94326]">02.3 — CIVIL DEFENSE</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">전시 · 국가재난 경보 음파 및 대응</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="selectDefenseTab('airraid')" id="def-airraid" class="px-3.5 py-1.5 text-xs font-medium transition">공습경보</button>
+            <button onclick="selectDefenseTab('alert')" id="def-alert" class="px-3.5 py-1.5 text-xs font-medium transition">경계경보</button>
+            <button onclick="selectDefenseTab('cbrn')" id="def-cbrn" class="px-3.5 py-1.5 text-xs font-medium transition">화생방</button>
+            <button onclick="selectDefenseTab('quake')" id="def-quake" class="px-3.5 py-1.5 text-xs font-medium transition">강진·블랙아웃</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="plate-surface p-6 space-y-3">
+            <div class="flex items-center justify-between font-mono-tech text-[10px]">
+              <span class="font-semibold">경계경보 · ALERT</span>
+              <span class="text-[#6E7176]">FLAT TONE / 60s</span>
+            </div>
+            <svg viewBox="0 0 360 44" class="w-full h-11 bg-[#F6F5F1]">
+              <line x1="16" y1="22" x2="344" y2="22" stroke="#141517" stroke-width="1.8"/>
+            </svg>
+            <p class="text-xs text-[#6E7176] leading-relaxed">공격 예상 시 발령. 가스·전기 차단, 72시간 배낭 확보, 즉각 대피 태세 전환.</p>
+          </div>
+          <div class="plate-surface p-6 space-y-3">
+            <div class="flex items-center justify-between font-mono-tech text-[10px]">
+              <span class="font-semibold text-[#D94326]">공습경보 · AIR RAID</span>
+              <span class="text-[#D94326]">WAIL TONE / 180s</span>
+            </div>
+            <svg viewBox="0 0 360 44" class="w-full h-11 bg-[#F6F5F1]">
+              <path d="M16 33 Q38 8 60 33 T104 33 T148 33 T192 33 T236 33 T280 33 T324 33 L344 22" fill="none" stroke="#D94326" stroke-width="1.8"/>
+            </svg>
+            <p class="text-xs text-[#6E7176] leading-relaxed">공격 임박 시 발령. 지하 대피소 즉시 이동, 야외 노출 시 엎드려 눈·귀 보호.</p>
+          </div>
+        </div>
+
+        <div id="defenseDetailPanel" class="plate-surface p-7 sm:p-8"></div>
+      </article>
+
+      <!-- 02.4 72-HOUR SURVIVAL PACK CALIBRATOR -->
+      <article class="space-y-8 pt-12 border-t border-[#141517]/12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono-tech text-[11px] tracking-[0.12em] text-[#6E7176]">02.4 — LOAD CALIBRATOR</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">72시간 비상 생존 배낭 하중 교정</h2>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="presetPackOptimal()" class="px-4 py-2 text-xs font-mono-tech bg-[#141517] text-white hover:bg-[#D94326] transition">OPTIMAL 10KG</button>
+            <button onclick="clearPack()" class="px-4 py-2 text-xs font-mono-tech border border-[#141517]/20 hover:border-[#141517] transition">RESET</button>
+          </div>
+        </div>
+
+        <div class="plate-surface p-7 space-y-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-4">
+            <div class="flex items-baseline gap-3">
+              <span id="packWeightVal" class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">0.0</span>
+              <span class="font-mono-tech text-xs text-[#6E7176]">KG</span>
+              <span id="packStatusTag" class="font-mono-tech text-[10px] tracking-[0.08em] px-2.5 py-0.5 ml-2">OPTIMAL</span>
+            </div>
+            <div class="text-right">
+              <span class="font-mono-tech text-[10px] text-[#6E7176] block">READINESS</span>
+              <span id="packReadinessVal" class="font-display text-2xl font-semibold">0%</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="relative h-2.5 bg-[#ECEAE4] overflow-hidden">
+              <div class="absolute top-0 bottom-0 left-[62.5%] w-[1px] bg-[#141517]/40 z-10"></div>
+              <div class="absolute top-0 bottom-0 left-[75%] w-[1.5px] bg-[#D94326] z-10"></div>
+              <div id="packGaugeFill" class="h-full bg-[#141517] transition-all duration-300" style="width:0%"></div>
+            </div>
+            <div class="relative h-4 font-mono-tech text-[9px] text-[#6E7176]">
+              <span class="absolute left-0">0KG</span>
+              <span class="absolute left-[62.5%] -translate-x-1/2 text-[#141517] font-semibold">10KG OPTIMAL</span>
+              <span class="absolute left-[75%] -translate-x-1/2 text-[#D94326] font-semibold">12KG LIMIT</span>
+              <span class="absolute right-0">16KG</span>
+            </div>
+          </div>
+
+          <div id="packCategoryStatus" class="flex flex-wrap gap-3 pt-2 border-t border-[#141517]/10 font-mono-tech text-[10px]"></div>
+        </div>
+
+        <div id="packItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </article>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- MODULE 03: HANOK GEO-READING                                         -->
+    <!-- ==================================================================== -->
+    <section id="module-hanok" class="hidden max-w-[1280px] mx-auto px-5 sm:px-10 py-14 sm:py-20 space-y-14">
+      <header class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[#141517]/12 items-end">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="font-mono-tech text-[11px] tracking-[0.16em] text-[#D94326] uppercase">03 / ARCHITECTURAL GEO-READING</div>
+          <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">한옥 구조 지리 · 기후 판독기</h1>
+          <p class="text-sm text-[#6E7176] max-w-2xl leading-[1.8]">
+            전통 가옥의 평면, 대청마루, 방풍·방설 외벽은 수백 년간 축적된 지역 기후 데이터입니다. 가옥의 형태만으로 현재 위도·주풍향·수자원 조건과 최적 야외 쉘터 전략을 판독합니다.
+          </p>
+        </div>
+        <div class="lg:col-span-4 flex lg:justify-end gap-2">
+          <button onclick="setHanokMode('catalog')" id="hmode-catalog" class="px-5 py-2.5 text-xs font-mono-tech bg-[#141517] text-white transition">01 도감</button>
+          <button onclick="setHanokMode('diagnostic')" id="hmode-diagnostic" class="px-5 py-2.5 text-xs font-mono-tech border border-[#141517]/20 bg-white text-[#141517] transition">02 현장 판독</button>
+        </div>
+      </header>
+
+      <div id="hanokCatalogView" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-3 space-y-1" id="hanokTypeList"></div>
+        <div class="lg:col-span-9 plate-surface p-7 sm:p-10 space-y-8" id="hanokPlateDetail"></div>
+      </div>
+
+      <div id="hanokDiagnosticView" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 plate-surface p-7 space-y-5" id="hanokQuizCanvas"></div>
+        <div class="lg:col-span-5 plate-surface p-7 space-y-6">
+          <div class="flex items-center justify-between border-b border-[#141517]/10 pb-3 font-mono-tech text-[11px]">
+            <span class="text-[#D94326] font-semibold">FIELD DIAGNOSTIC</span>
+            <span id="hanokQuizProgress" class="font-semibold">01 / 05 · SCORE 0</span>
+          </div>
+          <div id="hanokQuizClues" class="space-y-2.5 text-xs leading-relaxed"></div>
+          <div id="hanokQuizOptions" class="grid grid-cols-2 gap-2"></div>
+          <div id="hanokQuizResult" class="hidden p-4 text-xs leading-relaxed"></div>
+          <button onclick="advanceHanokQuiz()" id="hanokQuizNextBtn" class="w-full py-3 bg-[#141517] text-white font-mono-tech text-[11px] tracking-[0.12em] uppercase hover:bg-[#D94326] transition">
+            NEXT SPECIMEN →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- MODULE 04: SHELTER ARCHITECTURE LAB                                  -->
+    <!-- ==================================================================== -->
+    <section id="module-shelter" class="hidden max-w-[1280px] mx-auto px-5 sm:px-10 py-14 sm:py-20 space-y-14">
+      <header class="space-y-10 pb-12 border-b border-[#141517]/12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="font-mono-tech text-[11px] tracking-[0.16em] text-[#D94326] uppercase">04 / SHELTER ARCHITECTURE</div>
+            <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">글로벌 · 한국 쉘터 열역학 설계실</h1>
+          </div>
+          <p class="lg:col-span-5 text-sm text-[#6E7176] leading-[1.8]">
+            전도·대류·복사 3대 열손실 원리를 기반으로 한 6대 환경별 쉘터 단면 도면입니다. 각 건축 레이어를 개별 토글하며 구조를 해부할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pt-4">
+          <div class="space-y-1.5 border-t border-[#141517]/15 pt-4">
+            <div class="font-mono-tech text-[11px] font-semibold">01 · CONDUCTION 전도</div>
+            <p class="text-xs text-[#6E7176] leading-relaxed">지면은 공기보다 20배 빠르게 체온을 빼앗습니다. 25cm 이상 압축 낙엽·매트 침상이 필수입니다.</p>
+          </div>
+          <div class="space-y-1.5 border-t border-[#141517]/15 pt-4">
+            <div class="font-mono-tech text-[11px] font-semibold">02 · CONVECTION 대류</div>
+            <p class="text-xs text-[#6E7176] leading-relaxed">바람 관통 시 체감온도가 급락합니다. 입구는 주풍향 반대로, 내부 부피는 최소화합니다.</p>
+          </div>
+          <div class="space-y-1.5 border-t border-[#141517]/15 pt-4">
+            <div class="font-mono-tech text-[11px] font-semibold text-[#D94326]">03 · RADIATION 복사</div>
+            <p class="text-xs text-[#6E7176] leading-relaxed">화덕 배면의 통나무 반사벽과 내부 은박 시트가 열복사를 인체 방향으로 되돌립니다.</p>
+          </div>
+        </div>
+      </header>
+
+      <div id="shelterTabs" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-8 plate-surface p-5 sm:p-7 space-y-5">
+          <!-- Blueprint Top Header & Layer Toggles -->
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#141517]/10 pb-4">
+            <div>
+              <div id="shelterCode" class="font-mono-tech text-[10px] tracking-[0.14em] text-[#6E7176]"></div>
+              <h2 id="shelterName" class="font-display text-2xl font-semibold mt-1"></h2>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="toggleCadLayer('frame')" id="cadbtn-frame" class="layer-pill active px-3 py-1.5 font-mono-tech text-[10px]">FRAME</button>
+              <button onclick="toggleCadLayer('insulation')" id="cadbtn-insulation" class="layer-pill active px-3 py-1.5 font-mono-tech text-[10px]">INSULATION</button>
+              <button onclick="toggleCadLayer('thermal')" id="cadbtn-thermal" class="layer-pill active px-3 py-1.5 font-mono-tech text-[10px]">THERMAL</button>
+              <button onclick="toggleCadLayer('hazard')" id="cadbtn-hazard" class="layer-pill active px-3 py-1.5 font-mono-tech text-[10px]">HAZARD</button>
+            </div>
+          </div>
+
+          <!-- Firearms-Grade Interactive 3D CAD Blueprint Viewport -->
+          <div id="shelterCadViewport" class="bp-viewport w-full h-[380px] sm:h-[470px]">
+            <canvas id="shelter3DCanvas"></canvas>
+
+            <!-- Top Blueprint Drawing Metadata & Camera Presets -->
+            <div class="absolute top-3 left-3 right-3 z-[8] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="bg-[#07101C]/80 backdrop-blur-md border border-[#8AC8FF]/25 px-3 py-1.5 font-mono-tech text-[9px] text-[#8AC8FF] flex items-center gap-2.5">
+                <span id="bpDwgNo" class="text-white font-semibold tracking-[0.1em]">DWG NO. TS-SH-01</span>
+                <span class="opacity-35">|</span>
+                <span id="bpCamReadout" class="text-[#8AC8FF]/85">AZ 042° · EL 024° · STEP 01/04</span>
+              </div>
+              <div class="flex items-center gap-1 pointer-events-auto flex-wrap">
+                <button onclick="setShelterCameraPreset('iso')" id="cam-iso" class="px-2 py-1 font-mono-tech text-[9px] bg-[#8AC8FF]/20 border border-[#8AC8FF]/50 text-white transition">ISO</button>
+                <button onclick="setShelterCameraPreset('front')" id="cam-front" class="px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition">FRONT</button>
+                <button onclick="setShelterCameraPreset('side')" id="cam-side" class="px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition">SIDE</button>
+                <button onclick="setShelterCameraPreset('top')" id="cam-top" class="px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition">TOP</button>
+                <button onclick="toggleShelterWireframe()" id="btnBpWire" class="ml-1 px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition">WIRE</button>
+                <button onclick="toggleShelterCallouts()" id="btnBpTags" class="px-2 py-1 font-mono-tech text-[9px] bg-[#8AC8FF]/20 border border-[#8AC8FF]/50 text-white transition">TAGS</button>
+              </div>
+            </div>
+
+            <!-- 3D-to-2D Dynamic Engineering Callout Overlay -->
+            <div id="shelterCalloutOverlay" class="absolute inset-0 pointer-events-none z-[6] overflow-hidden"></div>
+            <!-- Bottom Blueprint Technical Control Bar (Step-by-Step & Exploded View) -->
+            <div class="absolute bottom-0 left-0 right-0 z-[8]">
+              <!-- Active Step Live Instruction Banner -->
+              <div id="bpStepHud" class="mx-3 mb-2.5 px-3.5 py-2.5 bg-[#07101C]/86 backdrop-blur-md border border-[#8AC8FF]/28 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 font-mono-tech text-[9px] tracking-[0.12em]">
+                    <span id="bpHudStepBadge" class="px-1.5 py-0.5 bg-[#D94326] text-white font-semibold">STEP 01 / 04</span>
+                    <span id="bpHudStepTitle" class="text-[#8AC8FF] font-semibold truncate">RIDGE POLE & 45° FRAME</span>
+                  </div>
+                  <p id="bpHudStepDesc" class="text-[11px] text-white/85 mt-1 leading-snug line-clamp-2"></p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="stepShelterDelta(-1)" id="btnBpPrev" class="px-2.5 py-1.5 font-mono-tech text-[10px] border border-[#8AC8FF]/30 text-white hover:border-white disabled:opacity-30 transition" title="이전 단계 (←)">◀</button>
+                  <button onclick="stepShelterDelta(1)" id="btnBpNext" class="px-2.5 py-1.5 font-mono-tech text-[10px] bg-[#D94326] border border-[#D94326] text-white hover:bg-[#e85235] disabled:opacity-30 transition" title="다음 단계 (→)">NEXT ▶</button>
+                </div>
+              </div>
+
+              <!-- Compact Assembly Sequence & Explode Scrubber -->
+              <div class="bg-[#07101C]/92 backdrop-blur-md border-t border-[#8AC8FF]/20 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- Assembly Sequence Steps -->
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="font-mono-tech text-[9px] tracking-[0.08em] text-[#8AC8FF]/65 mr-1">STEP</span>
+                  <button onclick="setShelterStep(1)" id="bpstep-1" class="px-2 py-1 font-mono-tech text-[9px] border border-[#D94326] bg-[#D94326] text-white transition">01</button>
+                  <button onclick="setShelterStep(2)" id="bpstep-2" class="px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/70 hover:text-white transition">02</button>
+                  <button onclick="setShelterStep(3)" id="bpstep-3" class="px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/70 hover:text-white transition">03</button>
+                  <button onclick="setShelterStep(4)" id="bpstep-4" class="px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/70 hover:text-white transition">04</button>
+                  <button onclick="setShelterStep('all')" id="bpstep-all" class="px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/70 hover:text-white transition">ALL</button>
+                  <button onclick="toggleShelterAutoBuild()" id="btnBpPlay" class="ml-1.5 px-2.5 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/45 text-white hover:bg-[#8AC8FF]/20 transition">▶ AUTO BUILD</button>
+                </div>
+
+                <!-- Exploded Parts Slider -->
+                <div class="flex items-center gap-2.5 flex-1 max-w-[230px]">
+                  <span class="font-mono-tech text-[9px] tracking-[0.1em] text-[#8AC8FF] whitespace-nowrap">EXPLODE</span>
+                  <input type="range" id="shelterExplodeSlider" min="0" max="100" value="0" oninput="onShelterExplode(this.value)" class="bp-slider flex-1" />
+                  <span id="shelterExplodeVal" class="font-mono-tech text-[10px] text-white w-8 text-right">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Stage Visual Assembly Stepper Strip -->
+          <div id="shelterStepStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"></div>
+        </div>
+        <div id="shelterSpecCard" class="lg:col-span-4 plate-surface p-7 space-y-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- MODULE 05: SURVIVAL CRAFTING MATRIX                                  -->
+    <!-- ==================================================================== -->
+    <section id="module-craft" class="hidden max-w-[1280px] mx-auto px-5 sm:px-10 py-14 sm:py-20 space-y-14">
+      <header class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[#141517]/12 items-end">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="font-mono-tech text-[11px] tracking-[0.16em] text-[#D94326] uppercase">05 / TECHNICAL FABRICATION</div>
+          <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">생존 물품 조립 매뉴얼</h1>
+          <p class="text-sm text-[#6E7176] max-w-xl leading-[1.8]">
+            현장에서 구할 수 있는 18가지 기초 자재를 3슬롯 조립대에 조합해 8종 생존 장비의 물리 원리와 정투영 설계도를 해금합니다.
+          </p>
+        </div>
+        <div class="lg:col-span-4 flex lg:justify-end items-baseline gap-3">
+          <span class="font-mono-tech text-[10px] text-[#6E7176] tracking-[0.1em]">SCHEMATICS</span>
+          <span id="craftCountBadge" class="font-display text-3xl font-semibold">01 / 08</span>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-5 space-y-6">
+          <div class="plate-surface p-6 space-y-5">
+            <div class="flex items-center justify-between font-mono-tech text-[10px] text-[#6E7176]">
+              <span>ASSEMBLY BENCH · 3 SLOTS</span>
+              <button onclick="clearBench()" class="text-[#D94326] hover:underline">CLEAR</button>
+            </div>
+            <div id="benchSlots" class="grid grid-cols-3 gap-2.5"></div>
+            <button onclick="assembleCraft()" class="w-full py-3 bg-[#141517] hover:bg-[#D94326] text-white font-mono-tech text-[11px] tracking-[0.14em] uppercase transition">
+              ASSEMBLE
+            </button>
+            <div id="benchStatus" class="hidden font-mono-tech text-[11px] p-3 border"></div>
+
+            <div class="pt-4 border-t border-[#141517]/10">
+              <div class="font-mono-tech text-[10px] text-[#6E7176] mb-3">18 RAW MATERIALS</div>
+              <div id="materialsGrid" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+          </div>
+
+          <div class="plate-surface p-6 space-y-3">
+            <div class="font-mono-tech text-[10px] text-[#6E7176]">INDEX · CLICK TO INSPECT</div>
+            <div id="recipeIndexList" class="divide-y divide-[#141517]/10"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 plate-surface p-7 sm:p-10 min-h-[620px]" id="schematicViewer"></div>
+      </div>
+    </section>
+
+    <footer class="border-t border-[#141517]/10 mt-20 py-8 px-5 sm:px-10">
+      <div class="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 font-mono-tech text-[10px] text-[#6E7176]">
+        <span>TERRA SURVIVE — FIELD ATLAS OF HUMAN RESILIENCE</span>
+        <span>EMERGENCY 119 · KBS 1RADIO 97.3MHZ</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== RULE OF 3s MODAL ==================== -->
+  <div id="ruleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#080A0E]/70 backdrop-blur-md p-5">
+    <div class="plate-surface max-w-lg w-full p-8 space-y-6 text-[#141517]">
+      <div class="flex items-start justify-between border-b border-[#141517]/10 pb-5">
+        <div>
+          <div class="font-mono-tech text-[10px] tracking-[0.14em] text-[#D94326]">PRIORITY PROTOCOL</div>
+          <h3 class="font-display text-2xl font-semibold mt-1">생존의 3의 법칙</h3>
+        </div>
+        <button onclick="toggleRuleModal(false)" class="font-mono-tech text-lg text-[#6E7176] hover:text-[#141517]">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-6 text-xs">
+        <div class="space-y-1"><div class="font-display text-2xl font-semibold text-[#D94326]">3 MIN</div><div class="font-semibold">호흡 · 지혈</div><p class="text-[#6E7176] leading-relaxed">유독가스 회피, 기도 확보, 대량 출혈 제어가 최우선입니다.</p></div>
+        <div class="space-y-1"><div class="font-display text-2xl font-semibold">3 HRS</div><div class="font-semibold">체온 · 쉘터</div><p class="text-[#6E7176] leading-relaxed">극한 기상에서 은신처 없이 버티는 한계 시간입니다.</p></div>
+        <div class="space-y-1"><div class="font-display text-2xl font-semibold">3 DAYS</div><div class="font-semibold">식수 · 수분</div><p class="text-[#6E7176] leading-relaxed">모든 자연수는 여과 후 1분 이상 끓여 음용합니다.</p></div>
+        <div class="space-y-1"><div class="font-display text-2xl font-semibold">3 WKS</div><div class="font-semibold">식량 · 열량</div><p class="text-[#6E7176] leading-relaxed">식수와 체온 확보 후 검증된 자원만 섭취합니다.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTANICAL SPECIMEN LIGHTBOX MODAL ==================== -->
+  <div id="plantLightbox" onclick="if(event.target===this) closePlantLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#080A0E]/82 backdrop-blur-md p-4 sm:p-6">
+    <div class="plate-surface max-w-2xl w-full overflow-hidden text-[#141517] shadow-2xl">
+      <div class="relative bg-[#141517] aspect-[16/10] w-full flex items-center justify-center overflow-hidden">
+        <img id="lbPlantImg" src="" alt="" class="w-full h-full object-cover" />
+        <span id="lbPlantBadge" class="absolute top-4 left-4 font-mono-tech text-[10px] tracking-[0.12em] px-3 py-1 font-semibold"></span>
+        <button onclick="closePlantLightbox()" class="absolute top-3 right-3 w-9 h-9 bg-[#080A0E]/70 text-white hover:bg-[#D94326] font-mono-tech text-lg flex items-center justify-center transition">×</button>
+      </div>
+      <div class="p-6 sm:p-7 space-y-3 bg-[#F6F5F1]">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="lbPlantName" class="font-display text-2xl font-semibold"></h3>
+          <span id="lbPlantSci" class="font-serif-ed italic text-lg text-[#6E7176]"></span>
+        </div>
+        <p id="lbPlantDesc" class="text-xs sm:text-sm text-[#141517] leading-[1.8]"></p>
+        <div class="pt-2 border-t border-[#141517]/10 font-mono-tech text-[9.5px] text-[#6E7176] flex items-center justify-between">
+          <span>WIKIMEDIA COMMONS BOTANICAL REFERENCE</span>
+          <span>ESC TO CLOSE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CORE APPLICATION SCRIPT ==================== -->
+  <script>
+    /* ======================================================================
+       1. NAVIGATION & THEME CONTROLLER
+       ====================================================================== */
+    let currentModule = 'atlas';
+
+    function switchModule(mod) {
+      currentModule = mod;
+      const isAtlas = mod === 'atlas';
+      document.body.classList.toggle('mode-monograph', !isAtlas);
+
+      const header = document.getElementById('topHeader');
+      header.className = isAtlas
+        ? 'theme-dark fixed top-0 left-0 right-0 z-50'
+        : 'theme-light fixed top-0 left-0 right-0 z-50';
+
+      document.getElementById('module-atlas').classList.toggle('hidden', !isAtlas);
+      document.getElementById('monographMain').classList.toggle('hidden', isAtlas);
+
+      ['korea', 'hanok', 'shelter', 'craft'].forEach(m => {
+        document.getElementById(`module-${m}`).classList.toggle('hidden', m !== mod);
+      });
+      ['atlas', 'korea', 'hanok', 'shelter', 'craft'].forEach(m => {
+        document.getElementById(`nav-${m}`).classList.toggle('active', m === mod);
+      });
+
+      if (isAtlas) {
+        resizeOrbitalCanvas();
+        if (detailMap && isDetailZoomOpen) setTimeout(() => detailMap.invalidateSize(), 120);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (mod === 'shelter') {
+          setTimeout(() => {
+            if (!shRenderer) initShelter3D();
+            resizeShelter3D();
+          }, 40);
+        }
+      }
+    }
+
+    function toggleRuleModal(show) {
+      const el = document.getElementById('ruleModal');
+      el.classList.toggle('hidden', !show);
+      el.classList.toggle('flex', show);
+    }
+
+    function jumpToShelter(shelterId) {
+      switchModule('shelter');
+      selectShelter(shelterId);
+    }
+
+    /* ======================================================================
+       1B. REAL BOTANICAL PHOTOGRAPH LOADER (WIKIPEDIA + COMMONS MULTI-FALLBACK)
+       ====================================================================== */
+    const WIKI_PHOTO_CACHE = {};
+
+    async function fetchWikiPhoto(wikiTitle, sciName = '', koName = '') {
+      const cacheKey = `${wikiTitle}|${sciName}|${koName}`;
+      if (cacheKey in WIKI_PHOTO_CACHE) return WIKI_PHOTO_CACHE[cacheKey];
+
+      // 1) English Wikipedia REST Summary API
+      if (wikiTitle) {
+        try {
+          const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const thumb = data.thumbnail ? data.thumbnail.source : null;
+            const orig = data.originalimage ? data.originalimage.source : thumb;
+            if (thumb) {
+              const out = { thumb, orig };
+              WIKI_PHOTO_CACHE[cacheKey] = out;
+              return out;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2) Wikimedia Commons Image Search API (CORS-enabled via origin=*, matches scientific name)
+      const searchTerm = (sciName || wikiTitle || '').replace(/_/g, ' ').trim();
+      if (searchTerm) {
+        try {
+          const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(searchTerm)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url|mime&iiurlwidth=720&format=json&origin=*`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+            const valid = pages.find(p => {
+              const ii = p.imageinfo && p.imageinfo[0];
+              return ii && ii.mime && ii.mime.startsWith('image/') && !ii.mime.includes('svg') && (ii.thumburl || ii.url);
+            });
+            if (valid) {
+              const ii = valid.imageinfo[0];
+              const out = { thumb: ii.thumburl || ii.url, orig: ii.url || ii.thumburl };
+              WIKI_PHOTO_CACHE[cacheKey] = out;
+              return out;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 3) Korean Wikipedia REST Summary API Fallback
+      const cleanKo = (koName || '').split('(')[0].split('·')[0].trim();
+      if (cleanKo) {
+        try {
+          const res = await fetch(`https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanKo)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const thumb = data.thumbnail ? data.thumbnail.source : null;
+            const orig = data.originalimage ? data.originalimage.source : thumb;
+            if (thumb) {
+              const out = { thumb, orig };
+              WIKI_PHOTO_CACHE[cacheKey] = out;
+              return out;
+            }
+          }
+        } catch (_) {}
+      }
+
+      WIKI_PHOTO_CACHE[cacheKey] = null;
+      return null;
+    }
+
+    function hydrateBotanicalPhotos(rootEl) {
+      if (!rootEl) return;
+      rootEl.querySelectorAll('img[data-wiki]').forEach(img => {
+        const wiki = img.getAttribute('data-wiki') || '';
+        const sci = img.getAttribute('data-sci') || '';
+        const ko = img.getAttribute('data-ko') || '';
+        img.referrerPolicy = 'no-referrer';
+
+        const reveal = () => {
+          img.classList.remove('opacity-0');
+          img.classList.add('opacity-100');
+          const fb = img.parentElement && img.parentElement.querySelector('.specimen-fallback');
+          if (fb) fb.classList.add('opacity-0');
+        };
+
+        fetchWikiPhoto(wiki, sci, ko).then(info => {
+          if (info && info.thumb) {
+            img.onload = reveal;
+            img.onerror = () => {
+              if (info.orig && img.src !== info.orig) {
+                img.src = info.orig;
+              }
+            };
+            img.dataset.fullSrc = info.orig || info.thumb;
+            img.src = info.thumb;
+            if (img.complete && img.naturalWidth > 0) reveal();
+          }
+        });
+      });
+    }
+
+    function openPlantLightbox(btnOrEl) {
+      const img = btnOrEl.querySelector('img[data-wiki]');
+      const src = (img && (img.dataset.fullSrc || img.src)) || '';
+      if (!src) return;
+      const name = btnOrEl.getAttribute('data-name') || '';
+      const sci = btnOrEl.getAttribute('data-sci') || '';
+      const desc = btnOrEl.getAttribute('data-desc') || '';
+      const status = btnOrEl.getAttribute('data-status') || 'EDIBLE';
+
+      const lbImg = document.getElementById('lbPlantImg');
+      lbImg.referrerPolicy = 'no-referrer';
+      lbImg.src = src;
+      document.getElementById('lbPlantName').textContent = name;
+      document.getElementById('lbPlantSci').textContent = sci;
+      document.getElementById('lbPlantDesc').textContent = desc;
+
+      const badge = document.getElementById('lbPlantBadge');
+      if (status === 'LETHAL') {
+        badge.textContent = 'LETHAL · TOXIC SPECIES';
+        badge.className = 'absolute top-4 left-4 font-mono-tech text-[10px] tracking-[0.12em] px-3 py-1 font-semibold bg-[#D94326] text-white';
+      } else {
+        badge.textContent = 'EDIBLE · FIELD REFERENCE';
+        badge.className = 'absolute top-4 left-4 font-mono-tech text-[10px] tracking-[0.12em] px-3 py-1 font-semibold bg-[#245947] text-white';
+      }
+
+      const modal = document.getElementById('plantLightbox');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlantLightbox() {
+      const modal = document.getElementById('plantLightbox');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* ======================================================================
+       2. GLOBAL SURVIVAL REGIONS WITH REAL HIGH-RES MAP WAYPOINTS & FLORA PHOTOS
+       ====================================================================== */
+    const GLOBAL_REGIONS = [
+      {
+        id: 'kr', code: 'KR', name: '대한민국', en: 'South Korea',
+        lat: 36.45, lon: 127.65, mapZoom: 7, tz: 9,
+        biome: '온대 몬순 · 산지 70%', elev: '최고 1,947m (한라산)',
+        shelterId: 'korea_aframe',
+        flora: { name: '칡 (Pueraria)', sci: 'Pueraria montana', wiki: 'Pueraria_montana', note: '전분·수분 공급원. 두꺼운 괴근의 외피를 벗겨 씹거나 끓여 섭취.' },
+        hazard: '투구꽃(아코니틴 맹독), 은방울꽃, 독미나리. 미확인 산나물 절대 금지.',
+        protocols: [
+          '계곡물도 기생충 위험이 있으므로 다층 여과 후 1분 이상 끓여 음용.',
+          '야간 골바람과 집중호우 급류를 피해 능선 바람막이 지형에 쉘터 구축.',
+          '바닥 냉기 차단을 위해 마른 낙엽 30cm 이상 침상 확보.',
+          '국가지점번호판 확인 후 119 신고, 비상 라디오 97.3MHz 청취.'
+        ],
+        waypoints: [
+          { lat: 36.36, lon: 127.20, name: '계룡산 · 금강 수계', tag: 'MOUNTAIN / RIVER', note: '화강암 능선 방풍 쉘터 및 하천 다층 활성탄 정수 실전 거점.' },
+          { lat: 38.12, lon: 128.46, name: '설악산 백두대간', tag: 'HIGH RIDGE', note: '동고서저 급경사 지대. 야간 강풍과 급격한 체온 하강 주의.' },
+          { lat: 33.36, lon: 126.53, name: '한라산 현무암 지대', tag: 'VOLCANIC ISLAND', note: '투수성 건천 지형. 해안 용천수 탐색 및 태풍 방풍 결속 필수.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M32 54 V18 M32 38 L18 26 M32 30 L46 20 M32 18 L22 10 M32 18 L42 10" stroke="#141517" stroke-width="1.3" fill="none"/><circle cx="32" cy="54" r="2.5" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'jp', code: 'JP', name: '일본', en: 'Japan Archipelago',
+        lat: 36.2, lon: 138.2, mapZoom: 6, tz: 9,
+        biome: '화산성 온대 · 지진대', elev: '최고 3,776m (후지산)',
+        shelterId: 'coastal_leanto',
+        flora: { name: '죽순 · 대나무', sci: 'Phyllostachys edulis', wiki: 'Bamboo_shoot', note: '대나무 숲 어린 죽순은 독소 제거를 위해 반드시 끓여 섭취.' },
+        hazard: '강진·쓰나미, 말벌(스즈메바치), 복어류 독소.',
+        protocols: [
+          '해안 강진 감지 시 경보를 기다리지 말고 즉시 해발 30m 이상 고지대 대피.',
+          '화산재 낙하 시 젖은 천으로 호흡기 차폐 및 눈 보호.',
+          '대나무는 절단 시 식수 용기·쉘터 골조로 다목적 활용.',
+          '다습한 산림에서는 지상 이격 침상으로 저체온증 방지.'
+        ],
+        waypoints: [
+          { lat: 35.36, lon: 138.73, name: '후지산 화산 고지대', tag: 'ALPINE VOLCANO', note: '급변하는 고산 기상과 화산재·저체온증 대비 필수.' },
+          { lat: 35.65, lon: 139.77, name: '도쿄만 연안 지진대', tag: 'TSUNAMI ZONE', note: '강진 직후 수직 대피 및 도심 지하 차폐 프로토콜.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><line x1="32" y1="54" x2="32" y2="10" stroke="#141517" stroke-width="1.4"/><line x1="27" y1="40" x2="37" y2="40" stroke="#D94326" stroke-width="1.2"/><line x1="27" y1="26" x2="37" y2="26" stroke="#D94326" stroke-width="1.2"/><path d="M32 26 L46 18 M32 40 L18 32" stroke="#141517" stroke-width="1"/></svg>`
+      },
+      {
+        id: 'no', code: 'NO', name: '노르웨이', en: 'Arctic Norway',
+        lat: 64.5, lon: 13.0, mapZoom: 5, tz: 1,
+        biome: '아북극 피오르 · 툰드라', elev: '최고 2,469m',
+        shelterId: 'arctic_quinzy',
+        flora: { name: '클라우드베리', sci: 'Rubus chamaemorus', wiki: 'Rubus_chamaemorus', note: '북극권 이탄지 자생 열매. 생식 가능하며 비타민C가 극도로 풍부.' },
+        hazard: '영하 30℃ 강풍 동상, 설맹(Snow Blindness), 빙판 추락.',
+        protocols: [
+          '눈을 입에 직접 넣지 말고 녹여 따뜻하게 음용(체온 급락 방지).',
+          '작업 중 땀이 나지 않게 겉옷을 조절해 결빙 저체온증 차단.',
+          '설동(퀸지) 구축 시 지름 10cm 이상 환기구 2개 필수.',
+          '설원 위 어두운 천·가지로 3m 이상 조난 신호 설치.'
+        ],
+        waypoints: [
+          { lat: 69.65, lon: 18.96, name: '트롬쇠 북극권 툰드라', tag: 'ARCTIC CIRCLE', note: '극야·영하 강풍 환경. 설동(퀸지) 및 환기구 확보 필수.' },
+          { lat: 60.12, lon: 6.74, name: '하르당에르 피오르', tag: 'FJORD CLIFF', note: '급격한 돌풍과 안개 조난 다발 구역.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><circle cx="32" cy="32" r="12" stroke="#141517" stroke-width="1.2" fill="none"/><line x1="32" y1="12" x2="32" y2="52" stroke="#141517" stroke-width="1"/><line x1="12" y1="32" x2="52" y2="32" stroke="#141517" stroke-width="1"/><circle cx="32" cy="32" r="2.5" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'br', code: 'BR', name: '아마존', en: 'Amazon Basin',
+        lat: -3.4, lon: -60.5, mapZoom: 6, tz: -4,
+        biome: '적도 열대우림', elev: '평균 120m',
+        shelterId: 'tropical_raised',
+        flora: { name: '브라질너트 · 워터바인', sci: 'Bertholletia excelsa', wiki: 'Brazil_nut', note: '고열량 지방·단백질원. 워터바인은 맑고 투명한 수액만 음용.' },
+        hazard: '수인성 아메바, 독화살개구리, 총알개미, 급속 세균 감염.',
+        protocols: [
+          '지면 침수와 독충·뱀을 피해 지상 60cm 이상 고상식 쉘터 구축.',
+          '바나나 잎으로 빗물을 집수하고 강물은 반드시 여과 후 끓임.',
+          '매일 발을 완전히 건조시켜 참호족(Trench Foot) 예방.',
+          '항공 식별을 위해 강변 개활지로 이동해 구조 신호 발신.'
+        ],
+        waypoints: [
+          { lat: -3.12, lon: -60.02, name: '마나우스 · 네그루 강 합류점', tag: 'RIVER CORRIDOR', note: '수관 아래 항공 식별 불가. 강변 개활지 이동 및 고상식 쉘터 구축.' },
+          { lat: -3.46, lon: -62.21, name: '아마존 내륙 범람원', tag: 'FLOODPLAIN', note: '우천 시 급속 수위 상승. 야자잎 45° 급경사 지붕 필수.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M16 48 C16 20 34 12 50 14 C50 34 38 48 16 48 Z" stroke="#141517" stroke-width="1.3" fill="none"/><line x1="16" y1="48" x2="44" y2="20" stroke="#D94326" stroke-width="1.2"/></svg>`
+      },
+      {
+        id: 'ma', code: 'MA', name: '사하라', en: 'Sahara Erg',
+        lat: 25.5, lon: 5.5, mapZoom: 5, tz: 1,
+        biome: '극건조 사막 · 일교차 40℃', elev: '평균 450m',
+        shelterId: 'desert_trench',
+        flora: { name: '대추야자', sci: 'Phoenix dactylifera', wiki: 'Date_palm', note: '오아시스 대추야자는 즉각 당분·전해질 공급원. 야자나무는 지하수 지표.' },
+        hazard: '주간 이동 시 탈수 3배 가속, 열사병, 전갈·뿔살모사.',
+        protocols: [
+          '물 부족 시 식사 금지(소화에 수분 소모). 태양열 증류기 가동.',
+          '낮에는 반지하 모래 참호 위 2중 차광막으로 복사열 차단.',
+          '일몰 후~새벽에만 이동하고 헐렁한 긴 옷으로 땀 증발 억제.',
+          '금속·거울 태양광 반사 신호는 수십 km 밖에서도 식별.'
+        ],
+        waypoints: [
+          { lat: 23.29, lon: 5.53, name: '호그가르 산맥 고원', tag: 'ROCKY HAMMADA', note: '암반 그늘 탐색 및 일몰 후 이동 전략 거점.' },
+          { lat: 31.10, lon: -4.01, name: '에르그 셰비 사구', tag: 'SAND DUNES', note: '반지하 60cm 모래 참호 + 30cm 이중 차광막 필수.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M32 54 V16 M32 36 H20 V24 M32 30 H44 V20" stroke="#141517" stroke-width="1.4" fill="none"/><circle cx="32" cy="14" r="2.5" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'au', code: 'AU', name: '아웃백', en: 'Australian Outback',
+        lat: -24.5, lon: 133.5, mapZoom: 5, tz: 9.5,
+        biome: '건조 관목지 · 레드 센터', elev: '평균 330m',
+        shelterId: 'desert_trench',
+        flora: { name: '유칼립투스 표층 뿌리', sci: 'Eucalyptus camaldulensis', wiki: 'Eucalyptus', note: '건천 주변 얕은 뿌리를 잘라 세워두면 맑은 수분이 방울져 떨어짐.' },
+        hazard: '내륙 타이판 독사, 차량 이탈 시 광활한 사막 조난.',
+        protocols: [
+          '차량 고장 시 절대 차량을 떠나지 말고 차체 그늘에서 구조 대기.',
+          '마른 강바닥(크릭) 바깥쪽 굽이 모래를 파 지하 습기 탐색.',
+          '낮에는 2중 차광호 휴식, 밤의 기온 하강 대비 화덕 준비.',
+          '비상 시 스페어 타이어를 태워 원거리 검은 연기 기둥 생성.'
+        ],
+        waypoints: [
+          { lat: -25.34, lon: 131.03, name: '울루루 · 레드 센터', tag: 'ARID MONOLITH', note: '차량 이탈 금지 원칙 및 주간 2중 차광호 대기.' },
+          { lat: -23.70, lon: 133.88, name: '앨리스 스프링스 크릭', tag: 'DRY CREEK BED', note: '건천 바깥쪽 굽이 지하 수분 탐색 지형.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M32 12 C32 12 18 32 18 40 C18 48 24 54 32 54 C40 54 46 48 46 40 C46 32 32 12 32 12 Z" stroke="#141517" stroke-width="1.3" fill="none"/><circle cx="32" cy="40" r="2.5" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'ru', code: 'RU', name: '시베리아', en: 'Siberian Taiga',
+        lat: 56.5, lon: 108.0, mapZoom: 5, tz: 8,
+        biome: '아한대 침엽수 타이가', elev: '평균 500m',
+        shelterId: 'arctic_quinzy',
+        flora: { name: '자작나무 (수액·외피)', sci: 'Betula pendula', wiki: 'Betula_pendula', note: '하얀 껍질은 젖어도 점화되는 최상급 불쏘시개, 봄철 수액 음용 가능.' },
+        hazard: '영하 40℃ 혹한, 불곰, 결빙 하천 추락.',
+        protocols: [
+          '통나무 린투와 화덕 반사벽을 구축해 밤새 복사열 유지.',
+          '침엽수 가지를 바닥에 30cm 이상 쌓아 동토 냉기 차단.',
+          '얼음을 녹여 연료를 절약하며 식수 확보.',
+          '침엽수 생가지를 불에 올려 흰 연기 신호 유지.'
+        ],
+        waypoints: [
+          { lat: 53.55, lon: 108.16, name: '바이칼 호수 타이가', tag: 'BOREAL FOREST', note: '동토 단열 침상과 화덕 복사열 반사벽 구축 구역.' },
+          { lat: 62.03, lon: 129.73, name: '야쿠츠크 영구동토', tag: 'PERMAFROST', note: '영하 40℃ 극한 한파. 동상 및 결빙 저체온증 최우선 방어.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M32 12 L18 34 H26 L16 48 H48 L38 34 H46 Z" stroke="#141517" stroke-width="1.3" fill="none"/><line x1="32" y1="48" x2="32" y2="56" stroke="#D94326" stroke-width="1.5"/></svg>`
+      },
+      {
+        id: 'ch', code: 'CH', name: '알프스', en: 'Swiss Alps',
+        lat: 46.55, lon: 8.2, mapZoom: 8, tz: 1,
+        biome: '고산 빙하 능선', elev: '최고 4,634m',
+        shelterId: 'arctic_quinzy',
+        flora: { name: '야생 쐐기풀', sci: 'Urtica dioica', wiki: 'Urtica_dioica', note: '영양가 높은 고산 채소. 독침 제거를 위해 반드시 끓는 물에 데쳐 섭취.' },
+        hazard: '고산병(폐·뇌수종), 돌발 화이트아웃, 크레바스, 눈사태.',
+        protocols: [
+          '심한 두통·구토 등 고산병 증상 시 즉시 고도를 500m 이상 하강.',
+          '고지대는 끓는점이 낮으므로 빙하수는 3~5분 이상 끓여 음용.',
+          '바위 절벽 아래 방풍벽이나 설동으로 체감온도 급락 차단.',
+          '물줄기를 따라 하산할수록 산소 농도와 인가 접근성 상승.'
+        ],
+        waypoints: [
+          { lat: 45.98, lon: 7.66, name: '마터호른 빙하 능선', tag: '4,478M PEAK', note: '크레바스·고산병 주의. 증상 발생 시 즉시 500m 하강.' },
+          { lat: 46.55, lon: 7.98, name: '융프라우 고산 설원', tag: 'GLACIER FIELD', note: '화이트아웃 시 이동 중단, 설동 굴착 후 시야 확보 대기.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M10 50 L28 18 L40 36 L47 26 L56 50 Z" stroke="#141517" stroke-width="1.3" fill="none"/><circle cx="28" cy="18" r="2.5" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'cl', code: 'CL', name: '파타고니아', en: 'Patagonia',
+        lat: -49.5, lon: -72.8, mapZoom: 6, tz: -3,
+        biome: '아극 강풍 스텝 · 빙하', elev: '최고 3,405m',
+        shelterId: 'coastal_leanto',
+        flora: { name: '칼라파테 베리', sci: 'Berberis microphylla', wiki: 'Berberis_microphylla', note: '남미 파타고니아 고유 청흑색 베리. 가시에 주의하며 열매로 당분 보충.' },
+        hazard: '시속 120km 돌풍, 급변하는 폭풍, 저체온증.',
+        protocols: [
+          '강풍이 불어오는 서쪽을 등지고 바위 뒤편에 낮은 방풍 쉘터 구축.',
+          '방수 레이어링 유지 — 젖은 면 의류는 강풍 속에서 치명적.',
+          '폭풍 시 능선 횡단 금지, 나침반 방위각 고정.',
+          '열량 소모가 극심하므로 잦은 탄수화물·온수 보충.'
+        ],
+        waypoints: [
+          { lat: -50.94, lon: -73.41, name: '토레스 델 파이네', tag: 'GALE WIND ZONE', note: '시속 120km 서풍 대비 저고도 방풍 린투 구축 구역.' },
+          { lat: -49.27, lon: -73.04, name: '피츠로이 빙하 계곡', tag: 'SUBPOLAR RIDGE', note: '급변하는 4계절 폭풍. 방수 레이어링 및 하산로 고정.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M12 24 H44 Q52 24 52 18 M12 34 H52 Q56 34 56 42 M12 44 H38" stroke="#141517" stroke-width="1.3" fill="none"/><circle cx="44" cy="24" r="2" fill="#D94326"/></svg>`
+      },
+      {
+        id: 'id', code: 'ID', name: '보르네오', en: 'Borneo Rainforest',
+        lat: 1.5, lon: 114.5, mapZoom: 6, tz: 8,
+        biome: '적도 밀림 · 이탄 습지', elev: '최고 4,095m',
+        shelterId: 'tropical_raised',
+        flora: { name: '사구야자', sci: 'Metroxylon sagu', wiki: 'Metroxylon_sagu', note: '열대 저지대 습지에 자생. 줄기 중심부 전분과 야자심은 핵심 열량원.' },
+        hazard: '말라리아·뎅기열 모기, 킹코브라, 거머리, 급성 탈수.',
+        protocols: [
+          '지상 습기와 독충 차단을 위해 반드시 고상식 플랫폼 쉘터 구축.',
+          '45° 이상 급경사 야자잎 지붕으로 스콜 폭우 배수.',
+          '상처는 즉시 깨끗한 물로 세척·소독해 열대 감염 차단.',
+          '이끼 낀 미끄러운 하천보다 능선 동물 이동로 활용.'
+        ],
+        waypoints: [
+          { lat: 6.07, lon: 116.56, name: '키나발루 산악 밀림', tag: 'CLOUD FOREST', note: '고도별 온도차 극심. 야간 습기·저체온증 동시 대비.' },
+          { lat: -0.50, lon: 115.65, name: '마하캄 강 이탄 습지', tag: 'PEAT SWAMP', note: '지상 60cm 이상 고상식 쉘터 및 빗물 집수 필수.' }
+        ],
+        floraSvg: `<svg viewBox="0 0 64 64" class="w-12 h-12 shrink-0"><path d="M32 54 V18 M32 18 C18 18 14 26 14 32 M32 18 C46 18 50 26 50 32 M32 26 C20 28 16 38 16 42 M32 26 C44 28 48 38 48 42" stroke="#141517" stroke-width="1.3" fill="none"/><circle cx="32" cy="18" r="2.5" fill="#D94326"/></svg>`
+      }
+    ];
+
+    /* ======================================================================
+       3. MODULE 01A — THREE.JS REAL-TIME ORBITAL EARTH
+       ====================================================================== */
+    let scene, camera, renderer, earthGroup, cloudMesh, gpsBeaconGroup, gpsPulseMesh;
+    let earthUniforms, cloudUniforms, atmoUniforms;
+    let reticleMeshes = [];
+    let raycaster, pointer;
+    let userGPS = { lat: 36.45, lon: 127.12, label: 'Gongju, South Korea' };
+    let isLiveSolar = true, isPlayingRot = false, simUtcMin = 0;
+
+    // Spherical Camera State
+    let camLat = 36.45 * Math.PI / 180, camLon = 127.12 * Math.PI / 180, camDist = 3.05;
+    let tgtLat = camLat, tgtLon = camLon, tgtDist = camDist;
+    let isDragging = false, dragMoved = false, prevPX = 0, prevPY = 0, velLon = 0, velLat = 0;
+
+    function latLonToVec3(lat, lon, r = 1) {
+      const phi = lat * Math.PI / 180;
+      const lam = lon * Math.PI / 180;
+      return new THREE.Vector3(
+        r * Math.cos(phi) * Math.cos(lam),
+        r * Math.sin(phi),
+        -r * Math.cos(phi) * Math.sin(lam)
+      );
+    }
+
+    function getSubsolar(date) {
+      const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+      const dayOfYear = (date.getTime() - start) / 86400000;
+      const decl = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
+      const utcH = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+      let lon = (12 - utcH) * 15;
+      if (lon > 180) lon -= 360;
+      if (lon < -180) lon += 360;
+      return { lat: decl, lon };
+    }
+
+    function getSolarElev(lat, lon, subLat, subLon) {
+      const rad = Math.PI / 180;
+      const s = Math.sin(lat * rad) * Math.sin(subLat * rad) +
+                Math.cos(lat * rad) * Math.cos(subLat * rad) * Math.cos((lon - subLon) * rad);
+      return Math.asin(Math.max(-1, Math.min(1, s))) * (180 / Math.PI);
+    }
+
+    function makeFallbackTextures(maxAniso) {
+      const w = 2048, h = 1024;
+      const dc = document.createElement('canvas'); dc.width = w; dc.height = h;
+      const d = dc.getContext('2d');
+      const nc = document.createElement('canvas'); nc.width = w; nc.height = h;
+      const n = nc.getContext('2d');
+      const wc = document.createElement('canvas'); wc.width = w; wc.height = h;
+      const wt = wc.getContext('2d');
+
+      const og = d.createLinearGradient(0, 0, 0, h);
+      og.addColorStop(0, '#071B30'); og.addColorStop(0.5, '#07243D'); og.addColorStop(1, '#071B30');
+      d.fillStyle = og; d.fillRect(0, 0, w, h);
+      n.fillStyle = '#030508'; n.fillRect(0, 0, w, h);
+      wt.fillStyle = '#FFFFFF'; wt.fillRect(0, 0, w, h);
+
+      const polys = [
+        { c: '#29543D', p: [[-168,66],[-156,71],[-132,70],[-92,64],[-78,52],[-64,46],[-75,35],[-81,25],[-98,19],[-116,32],[-125,48],[-138,58]] },
+        { c: '#224F36', p: [[-80,10],[-68,11],[-50,2],[-35,-6],[-38,-18],[-48,-28],[-58,-38],[-67,-54],[-74,-44],[-76,-22],[-81,-4]] },
+        { c: '#305C42', p: [[-10,36],[-6,43],[2,51],[10,56],[22,60],[34,68],[56,68],[60,52],[46,45],[36,41],[24,37],[14,40],[4,42],[-6,36]] },
+        { c: '#8F7751', p: [[-17,15],[-12,28],[-5,35],[10,37],[25,32],[34,31],[43,12],[51,11],[41,-4],[35,-24],[20,-35],[14,-22],[9,-4],[0,5],[-10,6]] },
+        { c: '#2E583E', p: [[36,42],[62,56],[82,72],[118,74],[152,68],[170,64],[162,54],[142,46],[130,38],[127,35],[121,31],[116,22],[108,12],[100,14],[80,8],[72,22],[48,30]] },
+        { c: '#966544', p: [[114,-22],[124,-15],[136,-12],[144,-14],[153,-26],[150,-37],[138,-35],[124,-34],[115,-34]] }
+      ];
+      const xy = (lo, la) => [((lo + 180) / 360) * w, ((90 - la) / 180) * h];
+      polys.forEach(l => {
+        d.beginPath(); wt.beginPath();
+        l.p.forEach(([lo, la], i) => {
+          const [x, y] = xy(lo, la);
+          i === 0 ? (d.moveTo(x, y), wt.moveTo(x, y)) : (d.lineTo(x, y), wt.lineTo(x, y));
+        });
+        d.closePath(); d.fillStyle = l.c; d.fill();
+        wt.closePath(); wt.fillStyle = '#000000'; wt.fill();
+      });
+
+      const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 512;
+      const c = cc.getContext('2d');
+      for (let i = 0; i < 120; i++) {
+        const x = Math.random() * 1024, y = 40 + Math.random() * 432;
+        const rx = 18 + Math.random() * 64, ry = 4 + Math.random() * 12;
+        const g = c.createRadialGradient(x, y, 1, x, y, rx);
+        g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.save(); c.translate(x, y); c.scale(1, ry / rx);
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+
+      const mk = (el, rep = false) => {
+        const t = new THREE.CanvasTexture(el);
+        t.anisotropy = maxAniso;
+        if (rep) t.wrapS = THREE.RepeatWrapping;
+        return t;
+      };
+      return { day: mk(dc), night: mk(nc), water: mk(wc), cloud: mk(cc, true) };
+    }
+
+    function initOrbitalEarth() {
+      const canvas = document.getElementById('globeCanvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 100);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      // Subtle Calm Starfield
+      const sGeo = new THREE.BufferGeometry();
+      const sPos = new Float32Array(900 * 3);
+      for (let i = 0; i < 900; i++) {
+        const r = 18 + Math.random() * 24, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+        sPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        sPos[i * 3 + 1] = r * Math.cos(ph);
+        sPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+      }
+      sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+      scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xDDE6F0, size: 0.048, transparent: true, opacity: 0.55 })));
+
+      earthGroup = new THREE.Group();
+      scene.add(earthGroup);
+
+      const fb = makeFallbackTextures(maxAniso);
+      earthUniforms = {
+        uDay: { value: fb.day },
+        uNight: { value: fb.night },
+        uWater: { value: fb.water },
+        uTexel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+        uSun: { value: new THREE.Vector3(1, 0.2, 0.4).normalize() }
+      };
+
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      const loadTex = (url, key, setTexel = false) => {
+        loader.load(url, t => {
+          t.anisotropy = maxAniso;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          t.magFilter = THREE.LinearFilter;
+          earthUniforms[key].value = t;
+          if (setTexel && t.image && t.image.width) earthUniforms.uTexel.value.set(1 / t.image.width, 1 / t.image.height);
+        });
+      };
+      loadTex('https://cdn.jsdelivr.net/npm/three-globe@2.31.1/example/img/earth-blue-marble.jpg', 'uDay', true);
+      loadTex('https://cdn.jsdelivr.net/npm/three-globe@2.31.1/example/img/earth-night.jpg', 'uNight');
+      loadTex('https://cdn.jsdelivr.net/npm/three-globe@2.31.1/example/img/earth-water.png', 'uWater');
+
+      const earthMat = new THREE.ShaderMaterial({
+        uniforms: earthUniforms,
+        vertexShader: `
+          varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+          void main() {
+            vUv = uv; vN = normalize(mat3(modelMatrix) * normal);
+            vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uDay; uniform sampler2D uNight; uniform sampler2D uWater;
+          uniform vec2 uTexel; uniform vec3 uSun;
+          varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+
+          vec3 sharp(sampler2D t, vec2 uv, float amt) {
+            vec3 c = texture2D(t, uv).rgb;
+            vec3 b = (texture2D(t, uv + vec2(uTexel.x, 0.0)).rgb + texture2D(t, uv - vec2(uTexel.x, 0.0)).rgb +
+                      texture2D(t, uv + vec2(0.0, uTexel.y)).rgb + texture2D(t, uv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+            return clamp(c + (c - b) * amt, 0.0, 1.0);
+          }
+
+          void main() {
+            vec3 N = normalize(vN);
+            vec3 L = normalize(uSun);
+            vec3 V = normalize(cameraPosition - vW);
+            float ndl = dot(N, L);
+            float dayF = smoothstep(-0.10, 0.16, ndl);
+
+            vec3 dayTex = sharp(uDay, vUv, 0.65);
+            vec3 dayC = dayTex * (max(ndl, 0.0) * 1.15 + 0.07);
+            float wMask = texture2D(uWater, vUv).r;
+            float spec = pow(max(dot(N, normalize(L + V)), 0.0), 64.0) * wMask * 0.42 * smoothstep(0.0, 0.22, ndl);
+            dayC += vec3(0.90, 0.96, 1.0) * spec;
+
+            vec3 nightTex = sharp(uNight, vUv, 0.72);
+            vec3 nightC = pow(max(nightTex, 0.0), vec3(1.12)) * vec3(1.70, 1.30, 0.84) + dayTex * 0.02;
+
+            vec3 col = mix(nightC, dayC, dayF);
+            col += vec3(0.95, 0.40, 0.16) * exp(-pow(ndl * 7.5, 2.0)) * 0.22;
+
+            float fres = pow(1.0 - max(dot(N, V), 0.0), 5.2);
+            col += vec3(0.24, 0.64, 1.0) * fres * (0.12 + 0.72 * smoothstep(-0.20, 0.45, ndl));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 96), earthMat));
+
+      // Subtle Cloud Layer
+      cloudUniforms = { uCloud: { value: fb.cloud }, uSun: { value: earthUniforms.uSun.value } };
+      cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(1.008, 64, 64), new THREE.ShaderMaterial({
+        uniforms: cloudUniforms, transparent: true, depthWrite: false,
+        vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+        fragmentShader: `uniform sampler2D uCloud; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; void main(){ vec4 c=texture2D(uCloud,vUv); float l=smoothstep(-0.18,0.35,dot(normalize(vN),normalize(uSun)))*0.9+0.1; gl_FragColor=vec4(vec3(l), c.a*0.48); }`
+      }));
+      earthGroup.add(cloudMesh);
+
+      // Outer Atmospheric Rim Halo
+      atmoUniforms = { uSun: { value: earthUniforms.uSun.value } };
+      earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.095, 64, 64), new THREE.ShaderMaterial({
+        uniforms: atmoUniforms, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+        vertexShader: `varying vec3 vN; varying vec3 vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+        fragmentShader: `uniform vec3 uSun; varying vec3 vN; varying vec3 vW; void main(){ vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW); float i=pow(0.62-dot(N,V),4.8); float s=smoothstep(-0.35,0.6,dot(N,normalize(uSun)))*0.8+0.2; gl_FragColor=vec4(0.22,0.60,1.0,1.0)*i*s*0.92; }`
+      })));
+
+      // 10 Quiet Concentric Node Pins
+      reticleMeshes = [];
+      GLOBAL_REGIONS.forEach(r => {
+        const g = new THREE.Group();
+        g.position.copy(latLonToVec3(r.lat, r.lon, 1.016));
+        g.lookAt(latLonToVec3(r.lat, r.lon, 2.5));
+
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
+        hit.userData = { regionId: r.id };
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0085, 20), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide }));
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.015, 0.0185, 32), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+        g.add(hit, dot, ring);
+        earthGroup.add(g);
+        reticleMeshes.push({ id: r.id, hit, dot, ring, group: g });
+      });
+
+      // iPhone Astronomy Style Emerald GPS Beacon
+      gpsBeaconGroup = new THREE.Group();
+      const bCore = new THREE.Mesh(new THREE.CircleGeometry(0.011, 24), new THREE.MeshBasicMaterial({ color: 0x34C759, side: THREE.DoubleSide }));
+      const bRim = new THREE.Mesh(new THREE.RingGeometry(0.011, 0.015, 24), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide }));
+      gpsPulseMesh = new THREE.Mesh(new THREE.RingGeometry(0.015, 0.020, 32), new THREE.MeshBasicMaterial({ color: 0x34C759, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      gpsBeaconGroup.add(bCore, bRim, gpsPulseMesh);
+      earthGroup.add(gpsBeaconGroup);
+      positionGPSBeacon();
+
+      // Pointer & Wheel Drag on 3D Globe
+      const getPt = e => e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+      canvas.addEventListener('mousedown', e => { isDragging = true; dragMoved = false; const p = getPt(e); prevPX = p.x; prevPY = p.y; velLon = 0; velLat = 0; });
+      window.addEventListener('mousemove', e => {
+        if (!isDragging || currentModule !== 'atlas' || isDetailZoomOpen) return;
+        const p = getPt(e); const dx = p.x - prevPX, dy = p.y - prevPY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+        const sens = 0.0044 * (camDist / 3.0);
+        velLon = -dx * sens; velLat = dy * sens;
+        tgtLon += velLon; tgtLat = Math.max(-1.42, Math.min(1.42, tgtLat + velLat));
+        prevPX = p.x; prevPY = p.y;
+      });
+      window.addEventListener('mouseup', e => {
+        if (!isDragging) return; isDragging = false;
+        if (!dragMoved && currentModule === 'atlas' && !isDetailZoomOpen) {
+          const rect = canvas.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(reticleMeshes.map(m => m.hit));
+          if (hits.length > 0) focusCountry(hits[0].object.userData.regionId);
+        }
+      });
+      canvas.addEventListener('touchstart', e => { isDragging = true; dragMoved = false; const p = getPt(e); prevPX = p.x; prevPY = p.y; }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (!isDragging || currentModule !== 'atlas' || isDetailZoomOpen) return;
+        const p = getPt(e); const dx = p.x - prevPX, dy = p.y - prevPY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+        const sens = 0.0044 * (camDist / 3.0);
+        tgtLon -= dx * sens; tgtLat = Math.max(-1.42, Math.min(1.42, tgtLat + dy * sens));
+        prevPX = p.x; prevPY = p.y;
+      }, { passive: true });
+      window.addEventListener('touchend', () => { isDragging = false; });
+      canvas.addEventListener('wheel', e => {
+        if (isDetailZoomOpen) return;
+        e.preventDefault();
+        tgtDist = Math.max(1.95, Math.min(4.3, tgtDist + e.deltaY * 0.0012));
+      }, { passive: false });
+      window.addEventListener('resize', resizeOrbitalCanvas);
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          const lb = document.getElementById('plantLightbox');
+          if (lb && !lb.classList.contains('hidden')) { closePlantLightbox(); return; }
+          if (currentModule === 'atlas' && isDetailZoomOpen) exitDetailZoom();
+        }
+        if (currentModule === 'shelter') {
+          if (e.key === 'ArrowRight') stepShelterDelta(1);
+          if (e.key === 'ArrowLeft') stepShelterDelta(-1);
+        }
+      });
+    }
+
+    function positionGPSBeacon() {
+      if (!gpsBeaconGroup) return;
+      gpsBeaconGroup.position.copy(latLonToVec3(userGPS.lat, userGPS.lon, 1.018));
+      gpsBeaconGroup.lookAt(latLonToVec3(userGPS.lat, userGPS.lon, 2.5));
+    }
+
+    function resizeOrbitalCanvas() {
+      if (!renderer || !camera) return;
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    function setTargetLonShortest(lonDeg) {
+      const rad = lonDeg * Math.PI / 180;
+      const diff = ((rad - camLon + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      tgtLon = camLon + diff;
+    }
+
+    function getEffectiveDate() {
+      const now = new Date();
+      if (isLiveSolar) return now;
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
+      d.setUTCMinutes(Math.round(simUtcMin));
+      return d;
+    }
+
+    function updateSolarTelemetry() {
+      const d = getEffectiveDate();
+      const sub = getSubsolar(d);
+      const sunVec = latLonToVec3(sub.lat, sub.lon, 1).normalize();
+      if (earthUniforms) earthUniforms.uSun.value.copy(sunVec);
+      if (cloudUniforms) cloudUniforms.uSun.value.copy(sunVec);
+      if (atmoUniforms) atmoUniforms.uSun.value.copy(sunVec);
+
+      const refLat = activeRegionId ? (GLOBAL_REGIONS.find(r => r.id === activeRegionId)?.lat ?? userGPS.lat) : userGPS.lat;
+      const refLon = activeRegionId ? (GLOBAL_REGIONS.find(r => r.id === activeRegionId)?.lon ?? userGPS.lon) : userGPS.lon;
+      const refTz = activeRegionId ? (GLOBAL_REGIONS.find(r => r.id === activeRegionId)?.tz ?? 9) : 9;
+
+      const localMs = d.getTime() + refTz * 3600000;
+      const ld = new Date(localMs);
+      const hh = String(ld.getUTCHours()).padStart(2, '0');
+      const mm = String(ld.getUTCMinutes()).padStart(2, '0');
+      const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const dateStr = `${ld.getUTCFullYear()}.${String(ld.getUTCMonth() + 1).padStart(2, '0')}.${String(ld.getUTCDate()).padStart(2, '0')} ${days[ld.getUTCDay()]}`;
+
+      const elev = getSolarElev(refLat, refLon, sub.lat, sub.lon);
+      let phase = 'NIGHT';
+      if (elev > 6) phase = 'DAYLIGHT';
+      else if (elev > -6) phase = 'TWILIGHT';
+
+      const phaseEl = document.getElementById('hudSolarPhase');
+      const elevEl = document.getElementById('hudSolarElev');
+      const clockEl = document.getElementById('hudClock');
+      const dateEl = document.getElementById('hudDate');
+      const hdrClock = document.getElementById('headerClock');
+      const scrubLabel = document.getElementById('hudScrubLabel');
+      const scrubber = document.getElementById('solarScrubber');
+
+      if (phaseEl) phaseEl.textContent = phase;
+      if (elevEl) elevEl.textContent = `${elev >= 0 ? '+' : ''}${elev.toFixed(1)}°`;
+      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+      if (dateEl) dateEl.textContent = `${dateStr} · UTC${refTz >= 0 ? '+' : ''}${refTz}`;
+      if (hdrClock) hdrClock.textContent = `UTC${refTz >= 0 ? '+' : ''}${refTz} ${hh}:${mm}`;
+
+      const kstMins = ((d.getUTCHours() * 60 + d.getUTCMinutes() + 540) % 1440 + 1440) % 1440;
+      const kH = String(Math.floor(kstMins / 60)).padStart(2, '0');
+      const kM = String(Math.floor(kstMins % 60)).padStart(2, '0');
+      if (scrubLabel) scrubLabel.textContent = isLiveSolar ? `LIVE · ${kH}:${kM}` : `SIM · ${kH}:${kM}`;
+      if (scrubber && isLiveSolar) scrubber.value = kstMins;
+    }
+
+    function onScrubSolar(val) {
+      isLiveSolar = false;
+      const kstMin = Number(val);
+      simUtcMin = ((kstMin - 540) % 1440 + 1440) % 1440;
+      const liveBtn = document.getElementById('btnLiveNow');
+      if (liveBtn) liveBtn.className = 'text-white/50 hover:text-white transition';
+      updateSolarTelemetry();
+    }
+
+    function toggleRotationPlay() {
+      isPlayingRot = !isPlayingRot;
+      if (isPlayingRot && isLiveSolar) {
+        isLiveSolar = false;
+        const now = new Date();
+        simUtcMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+        const liveBtn = document.getElementById('btnLiveNow');
+        if (liveBtn) liveBtn.className = 'text-white/50 hover:text-white transition';
+      }
+      const btn = document.getElementById('btnPlayRot');
+      if (btn) btn.textContent = isPlayingRot ? 'PAUSE ROTATION' : 'PLAY ROTATION';
+    }
+
+    function setLiveSolarMode() {
+      isLiveSolar = true;
+      isPlayingRot = false;
+      const btn = document.getElementById('btnPlayRot');
+      if (btn) btn.textContent = 'PLAY ROTATION';
+      const liveBtn = document.getElementById('btnLiveNow');
+      if (liveBtn) liveBtn.className = 'text-[#D94326] font-semibold transition';
+      updateSolarTelemetry();
+    }
+
+    let lastSolarTick = 0;
+    function animateOrbital(ts = 0) {
+      requestAnimationFrame(animateOrbital);
+      if (currentModule !== 'atlas' || !renderer || !camera) return;
+
+      if (!isDragging && !isDetailZoomOpen) {
+        tgtLon += velLon;
+        tgtLat = Math.max(-1.42, Math.min(1.42, tgtLat + velLat));
+        velLon *= 0.92;
+        velLat *= 0.92;
+      }
+
+      if (isPlayingRot) {
+        simUtcMin = (simUtcMin + 3.5) % 1440;
+        const scrubber = document.getElementById('solarScrubber');
+        if (scrubber) scrubber.value = Math.round(((simUtcMin + 540) % 1440));
+        updateSolarTelemetry();
+      } else if (ts - lastSolarTick > 5000) {
+        lastSolarTick = ts;
+        updateSolarTelemetry();
+      }
+
+      camLat += (tgtLat - camLat) * 0.085;
+      camLon += (tgtLon - camLon) * 0.085;
+      camDist += (tgtDist - camDist) * 0.085;
+
+      camera.position.copy(latLonToVec3(camLat * 180 / Math.PI, camLon * 180 / Math.PI, camDist));
+      camera.lookAt(0, 0, 0);
+
+      if (cloudMesh) cloudMesh.rotation.y += 0.00018;
+      if (gpsPulseMesh) {
+        const s = 1 + ((ts * 0.0012) % 1.4);
+        gpsPulseMesh.scale.set(s, s, 1);
+        gpsPulseMesh.material.opacity = Math.max(0, 0.9 - (s - 1) * 0.65);
+      }
+
+      reticleMeshes.forEach(m => {
+        const isSel = m.id === activeRegionId;
+        m.dot.material.color.setHex(isSel ? 0xD94326 : 0xFFFFFF);
+        m.ring.material.color.setHex(isSel ? 0xD94326 : 0xFFFFFF);
+        const sc = isSel ? 1.35 : 1.0;
+        m.group.scale.set(sc, sc, 1);
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    /* ======================================================================
+       3B. MODULE 01B — DUAL-SCALE HIGH-RESOLUTION SATELLITE / TOPO MAP
+       ====================================================================== */
+    let detailMap = null;
+    let detailBaseLayers = {};
+    let detailMarkersLayer = null;
+    let currentBasemap = 'satellite';
+    let isDetailZoomOpen = false;
+    let activeRegionId = null;
+    let detailZoomTimer = null;
+
+    function initDetailMap() {
+      if (detailMap || typeof L === 'undefined') return;
+      detailMap = L.map('detailMap', {
+        zoomControl: false,
+        attributionControl: true,
+        minZoom: 3,
+        maxZoom: 17,
+        worldCopyJump: true
+      }).setView([36.45, 127.65], 7);
+
+      detailBaseLayers = {
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri World Imagery'
+        }),
+        topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri World Topo'
+        }),
+        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: 'CARTO Dark Matter'
+        })
+      };
+      detailBaseLayers.satellite.addTo(detailMap);
+      detailMarkersLayer = L.layerGroup().addTo(detailMap);
+    }
+
+    function renderRegionStrip() {
+      const strip = document.getElementById('regionStrip');
+      if (!strip) return;
+      strip.innerHTML = GLOBAL_REGIONS.map(r => `
+        <button onclick="focusCountry('${r.id}')" id="rchip-${r.id}" class="px-2.5 sm:px-3 py-1.5 rounded-[2px] font-mono-tech text-[10px] tracking-[0.06em] whitespace-nowrap transition flex items-center gap-1.5 ${
+          r.id === activeRegionId ? 'bg-[#D94326] text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/10'
+        }">
+          <span class="opacity-65">${r.code}</span>
+          <span class="font-sans text-[11px]">${r.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function focusCountry(regionId) {
+      const r = GLOBAL_REGIONS.find(x => x.id === regionId);
+      if (!r) return;
+      activeRegionId = r.id;
+      renderRegionStrip();
+      updateSolarTelemetry();
+
+      // Smooth orbital descent before seamless crossfade into crisp satellite tiles
+      tgtLat = r.lat * Math.PI / 180;
+      setTargetLonShortest(r.lon);
+      tgtDist = 1.98;
+
+      clearTimeout(detailZoomTimer);
+      detailZoomTimer = setTimeout(() => {
+        openDetailTerrainView(r.lat, r.lon, r.mapZoom, r);
+      }, 420);
+    }
+
+    function openDetailTerrainView(lat, lon, zoom, regionObj = null) {
+      initDetailMap();
+      isDetailZoomOpen = true;
+
+      const stage = document.getElementById('detailMapStage');
+      const toolbar = document.getElementById('zoomToolbar');
+      const solarBar = document.getElementById('orbitalSolarBar');
+      const tlHud = document.getElementById('topLeftHud');
+
+      if (stage) stage.classList.add('visible');
+      if (toolbar) toolbar.classList.remove('hidden');
+      if (solarBar) solarBar.classList.add('opacity-0', 'pointer-events-none');
+      if (tlHud) tlHud.classList.add('hidden', 'sm:block');
+
+      if (detailMap) {
+        detailMap.invalidateSize();
+        detailMap.setView([lat, lon], zoom, { animate: false });
+        detailMarkersLayer.clearLayers();
+
+        // Always render user GPS dot on high-res map
+        const gpsIcon = L.divIcon({
+          className: '',
+          html: `<div class="gps-map-dot"><span class="pulse"></span><span class="dot"></span></div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+        L.marker([userGPS.lat, userGPS.lon], { icon: gpsIcon })
+          .bindPopup(`<div class="font-mono-tech text-[10px] text-[#34C759]">CURRENT POSITION</div><div class="text-xs font-semibold mt-0.5">${userGPS.label}</div><div class="font-mono-tech text-[10px] text-white/60 mt-1">${userGPS.lat.toFixed(4)}°N, ${userGPS.lon.toFixed(4)}°E</div>`)
+          .addTo(detailMarkersLayer);
+
+        if (regionObj && regionObj.waypoints) {
+          regionObj.waypoints.forEach(wp => {
+            const wpIcon = L.divIcon({
+              className: '',
+              html: `<div class="waypoint-pin"><span class="ring"></span><span class="core"></span></div>`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11]
+            });
+            L.marker([wp.lat, wp.lon], { icon: wpIcon })
+              .bindPopup(`
+                <div class="font-mono-tech text-[9px] text-[#D94326] tracking-[0.1em]">${wp.tag}</div>
+                <div class="text-xs font-semibold mt-0.5">${wp.name}</div>
+                <div class="text-[11px] text-white/75 mt-1.5 leading-relaxed">${wp.note}</div>
+              `)
+              .addTo(detailMarkersLayer);
+          });
+        }
+      }
+
+      if (regionObj) openFieldSheet(regionObj);
+    }
+
+    function exitDetailZoom() {
+      clearTimeout(detailZoomTimer);
+      isDetailZoomOpen = false;
+      activeRegionId = null;
+      tgtDist = 3.05;
+
+      const stage = document.getElementById('detailMapStage');
+      const toolbar = document.getElementById('zoomToolbar');
+      const solarBar = document.getElementById('orbitalSolarBar');
+      const sheet = document.getElementById('fieldSheet');
+      const reopen = document.getElementById('reopenSheetBtn');
+      const tlHud = document.getElementById('topLeftHud');
+
+      if (stage) stage.classList.remove('visible');
+      if (toolbar) toolbar.classList.add('hidden');
+      if (solarBar) solarBar.classList.remove('opacity-0', 'pointer-events-none');
+      if (sheet) sheet.classList.add('closed');
+      if (reopen) reopen.classList.add('hidden');
+      if (tlHud) tlHud.classList.remove('hidden', 'sm:block');
+
+      renderRegionStrip();
+      updateSolarTelemetry();
+    }
+
+    function setDetailBasemap(mode) {
+      if (!detailMap || !detailBaseLayers[mode]) return;
+      Object.keys(detailBaseLayers).forEach(k => {
+        if (detailMap.hasLayer(detailBaseLayers[k])) detailMap.removeLayer(detailBaseLayers[k]);
+        const btn = document.getElementById(`bm-${k}`);
+        if (btn) {
+          btn.className = k === mode
+            ? 'px-2.5 sm:px-3 py-1 rounded-full font-mono-tech text-[9.5px] sm:text-[10px] tracking-[0.06em] bg-white text-[#141517] font-semibold transition'
+            : 'px-2.5 sm:px-3 py-1 rounded-full font-mono-tech text-[9.5px] sm:text-[10px] tracking-[0.06em] text-white/70 hover:text-white transition';
+        }
+      });
+      detailBaseLayers[mode].addTo(detailMap);
+      currentBasemap = mode;
+    }
+
+    function zoomDetailMap(delta) {
+      if (!detailMap) return;
+      detailMap.setZoom(detailMap.getZoom() + delta);
+    }
+
+    function toggleFieldSheet() {
+      const sheet = document.getElementById('fieldSheet');
+      const reopen = document.getElementById('reopenSheetBtn');
+      if (!sheet) return;
+      const isNowClosed = sheet.classList.toggle('closed');
+      if (reopen) reopen.classList.toggle('hidden', !isNowClosed);
+    }
+
+    function openFieldSheet(r) {
+      const sheet = document.getElementById('fieldSheet');
+      const body = document.getElementById('fieldSheetBody');
+      const reopen = document.getElementById('reopenSheetBtn');
+      if (!sheet || !body) return;
+
+      const d = getEffectiveDate();
+      const ld = new Date(d.getTime() + r.tz * 3600000);
+      const localTime = `${String(ld.getUTCHours()).padStart(2, '0')}:${String(ld.getUTCMinutes()).padStart(2, '0')}`;
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-4 border-b border-[#141517]/12 pb-5">
+          <div>
+            <div class="font-mono-tech text-[10px] tracking-[0.14em] text-[#D94326]">${r.code} · ${r.en.toUpperCase()}</div>
+            <h2 class="font-display text-3xl font-semibold mt-1">${r.name}</h2>
+            <div class="font-mono-tech text-[10px] text-[#6E7176] mt-1.5">${r.biome} · LOCAL ${localTime}</div>
+          </div>
+          <button onclick="toggleFieldSheet()" class="w-8 h-8 border border-[#141517]/15 hover:border-[#141517] font-mono-tech text-sm flex items-center justify-center transition" title="Hide Sheet">×</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 bg-white border border-[#141517]/10">
+            <div class="font-mono-tech text-[9px] text-[#6E7176]">ELEVATION</div>
+            <div class="font-semibold mt-1">${r.elev}</div>
+          </div>
+          <div class="p-3 bg-white border border-[#141517]/10">
+            <div class="font-mono-tech text-[9px] text-[#6E7176]">COORDINATES</div>
+            <div class="font-mono-tech text-[11px] font-semibold mt-1">${r.lat.toFixed(2)}°, ${r.lon.toFixed(2)}°</div>
+          </div>
+        </div>
+
+        <!-- Real Native Flora Photo Specimen -->
+        <div class="space-y-2.5">
+          <div class="font-mono-tech text-[10px] tracking-[0.12em] text-[#6E7176]">NATIVE EDIBLE FLORA · CLICK TO INSPECT</div>
+          <div onclick="openPlantLightbox(this)"
+               data-name="${r.flora.name}"
+               data-sci="${r.flora.sci}"
+               data-desc="${r.flora.note}"
+               data-status="EDIBLE"
+               class="plate-surface overflow-hidden group cursor-zoom-in">
+            <div class="specimen-photo-box aspect-[16/9] w-full flex items-center justify-center relative">
+              <div class="specimen-fallback absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-300">
+                ${r.floraSvg}
+                <span class="font-mono-tech text-[9px] text-[#6E7176]">LOADING SPECIMEN PHOTO...</span>
+              </div>
+              <img data-wiki="${r.flora.wiki}" data-sci="${r.flora.sci}" data-ko="${r.flora.name}" alt="${r.flora.name}" class="w-full h-full object-cover opacity-0 relative z-[2]" />
+              <span class="absolute top-2.5 left-2.5 z-[3] px-2 py-0.5 bg-[#245947] text-white font-mono-tech text-[9px] tracking-[0.08em]">EDIBLE</span>
+            </div>
+            <div class="p-4 space-y-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="font-semibold text-sm">${r.flora.name}</span>
+                <span class="font-serif-ed italic text-sm text-[#6E7176]">${r.flora.sci}</span>
+              </div>
+              <p class="text-xs text-[#6E7176] leading-relaxed">${r.flora.note}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Environmental Hazard -->
+        <div class="border-l-2 border-[#D94326] pl-4 space-y-1">
+          <div class="font-mono-tech text-[9.5px] font-semibold text-[#D94326] tracking-[0.1em]">PRIMARY HAZARD</div>
+          <p class="text-xs leading-relaxed text-[#141517]">${r.hazard}</p>
+        </div>
+
+        <!-- 4 Field Survival Protocols -->
+        <div class="space-y-2.5">
+          <div class="font-mono-tech text-[10px] tracking-[0.12em] text-[#6E7176]">SURVIVAL PROTOCOLS</div>
+          <div class="space-y-2">
+            ${r.protocols.map((p, idx) => `
+              <div class="flex gap-3 text-xs leading-relaxed">
+                <span class="font-mono-tech text-[10px] font-semibold text-[#D94326] pt-0.5">0${idx + 1}</span>
+                <span>${p}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Direct Link to Recommended 3D CAD Shelter -->
+        <button onclick="jumpToShelter('${r.shelterId}')" class="w-full py-3.5 bg-[#141517] hover:bg-[#D94326] text-white font-mono-tech text-[10px] tracking-[0.14em] uppercase transition flex items-center justify-between px-4">
+          <span>RECOMMENDED 3D SHELTER CAD</span>
+          <span>OPEN →</span>
+        </button>
+      `;
+
+      sheet.classList.remove('closed');
+      if (reopen) reopen.classList.add('hidden');
+      hydrateBotanicalPhotos(body);
+    }
+
+    function syncUserGPS(zoomIn = false) {
+      const updateCoordLabel = () => {
+        const ns = userGPS.lat >= 0 ? 'N' : 'S';
+        const ew = userGPS.lon >= 0 ? 'E' : 'W';
+        const el = document.getElementById('hudGpsCoords');
+        if (el) el.textContent = `${Math.abs(userGPS.lat).toFixed(2)}°${ns} ${Math.abs(userGPS.lon).toFixed(2)}°${ew}`;
+        positionGPSBeacon();
+        updateSolarTelemetry();
+        if (zoomIn) {
+          tgtLat = userGPS.lat * Math.PI / 180;
+          setTargetLonShortest(userGPS.lon);
+          tgtDist = 1.98;
+          const kr = GLOBAL_REGIONS.find(r => r.id === 'kr');
+          clearTimeout(detailZoomTimer);
+          detailZoomTimer = setTimeout(() => {
+            openDetailTerrainView(userGPS.lat, userGPS.lon, 12, kr);
+          }, 380);
+        }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            userGPS.lat = pos.coords.latitude;
+            userGPS.lon = pos.coords.longitude;
+            userGPS.label = 'Verified GPS Position';
+            updateCoordLabel();
+          },
+          () => { updateCoordLabel(); },
+          { timeout: 3500 }
+        );
+      } else {
+        updateCoordLabel();
+      }
+    }
+
+    /* ======================================================================
+       4. MODULE 02 — KOREA FIELD PROTOCOL (TOPOGRAPHY, BOTANY, DEFENSE, PACK)
+       ====================================================================== */
+    const KR_ZONES = {
+      urban: [
+        { k: '지형 · 구조 특성', v: '고밀도 콘크리트 아파트·지하철망 밀집. 정전 시 엘리베이터 고립 및 단수 즉시 발생.' },
+        { k: '식수 확보 전략', v: '변기 상단 물탱크(세정제 무첨가 시)·온수기 잔수 확보. 강물은 활성탄 여과 후 1분 이상 끓임.' },
+        { k: '은신 · 이동 원칙', v: '창문에서 떨어진 내력벽 코어·지하 대피소 활용. 야간 도보 이동 시 간선도로 외곽 우회.' },
+        { k: '핵심 위험 요소', v: '유리 파편 비산, 2차 화재 유독가스, 밀폐 실내 화기 사용에 따른 일산화탄소(CO) 중독.' }
+      ],
+      mountain: [
+        { k: '지형 · 구조 특성', v: '국토의 70% 화강암·편마암 산악 지대. 일교차 15℃ 이상 및 야간 골바람 급랭.' },
+        { k: '식수 확보 전략', v: '계곡 상류 흐르는 물 취수 후 다층 여과 및 끓임 필수. 고인 웅덩이·낙엽 침출수 금지.' },
+        { k: '은신 · 이동 원칙', v: '계곡 바닥(급류·냉기 정체) 대신 능선 아래 바람막이 경사면에 A-프레임 낙엽 쉘터 구축.' },
+        { k: '핵심 위험 요소', v: '저체온증, 돌발 집중호우 계곡 급류, 맹독초 오인 섭취, 멧돼지·살모사 조우.' }
+      ],
+      river: [
+        { k: '지형 · 구조 특성', v: '금강·한강·낙동강 등 완만한 충적 평야와 하중도. 장마철 수위 급상승.' },
+        { k: '식수 확보 전략', v: '강변 모래톱에서 2~3m 떨어진 곳에 구덩이(집수정)를 파 자연 여과된 물을 끓여 음용.' },
+        { k: '은신 · 이동 원칙', v: '제방 바깥 고지대에 야영지 구축. 하천은 방향 상실 시 가장 확실한 인가 유도선.' },
+        { k: '핵심 위험 요소', v: '상류 댐 방류로 인한 예고 없는 급류, 하천변 야간 복사냉각 안개, 수인성 기생충.' }
+      ],
+      coast: [
+        { k: '지형 · 구조 특성', v: '서해(최대 9m 조수간만·갯벌)와 동해(급경사 심해·너울)의 극명한 환경 차이.' },
+        { k: '식수 확보 전략', v: '해수 직접 음용 절대 금지(탈수 가속). 태양열 증류기 또는 해안 배후 사구 담수층 탐색.' },
+        { k: '은신 · 이동 원칙', v: '만조 수위선(해조류 퇴적선)보다 최소 5m 이상 높은 사구 뒤편에 유목 린투 구축.' },
+        { k: '핵심 위험 요소', v: '서해 밀물 고립(시속 5km 이상 침수), 동해 이안류·너울성 파도, 강풍 체온 손실.' }
+      ]
+    };
+
+    function selectKrZone(zoneId) {
+      ['urban', 'mountain', 'river', 'coast'].forEach(z => {
+        const b = document.getElementById(`krz-${z}`);
+        if (!b) return;
+        b.className = z === zoneId
+          ? 'px-3.5 py-1.5 text-xs font-medium bg-[#141517] text-white transition'
+          : 'px-3.5 py-1.5 text-xs font-medium bg-white border border-[#141517]/15 text-[#6E7176] hover:text-[#141517] transition';
+      });
+      const items = KR_ZONES[zoneId] || KR_ZONES.urban;
+      document.getElementById('krZoneDetail').innerHTML = items.map((it, idx) => `
+        <div class="border-t border-[#141517]/15 pt-4 space-y-2">
+          <div class="font-mono-tech text-[10px] ${idx === 3 ? 'text-[#D94326]' : 'text-[#6E7176]'}">0${idx + 1} · ${it.k}</div>
+          <p class="text-xs leading-[1.8] text-[#141517]">${it.v}</p>
+        </div>
+      `).join('');
+    }
+
+    const BOTANICAL_PAIRS = [
+      {
+        code: 'PLATE 01 · GARLIC LEAF vs LILY OF THE VALLEY',
+        edible: { name: '산마늘 (명이나물)', sci: 'Allium ochotense', wiki: 'Allium_victorialis', desc: '잎을 비비면 진한 마늘·부추 향이 나며 잎이 부드럽고 2~3장이 줄기를 감쌉니다. 생식·데침 모두 가능.' },
+        toxic: { name: '은방울꽃 (치명적 맹독)', sci: 'Convallaria majalis', wiki: 'Convallaria_majalis', desc: '강심배당체 콘발라톡신 함유. 마늘 향이 전혀 없고 잎이 두껍고 빳빳합니다. 섭취 시 심정지 위험.' },
+        keyDiff: '감별 핵심: 잎을 문질렀을 때 강한 마늘 냄새가 없으면 100% 섭취 금지.'
+      },
+      {
+        code: 'PLATE 02 · GOMCHWI vs MARSH MARIGOLD',
+        edible: { name: '곰취', sci: 'Ligularia fischeri', wiki: 'Ligularia_fischeri', desc: '잎 가장자리에 뾰족한 톱니가 규칙적으로 있고 잎자루에 붉은빛과 세로 골이 있으며 은은한 취향이 납니다.' },
+        toxic: { name: '동의나물 (독초)', sci: 'Caltha palustris', wiki: 'Caltha_palustris', desc: '습지·계곡변 자생. 잎 표면이 기름을 바른 듯 반질거리고 톱니가 둔하며 향기가 없습니다. 구토·복통 유발.' },
+        keyDiff: '감별 핵심: 잎 표면에 강한 광택이 돌고 계곡 물가에 자라면 동의나물 의심.'
+      },
+      {
+        code: 'PLATE 03 · MUGWORT vs MONKSHOOD',
+        edible: { name: '쑥', sci: 'Artemisia princeps', wiki: 'Artemisia_princeps', desc: '잎 뒷면에 하얀 솜털이 빽빽하고 비비면 특유의 진한 쑥 향기가 납니다.' },
+        toxic: { name: '투구꽃 (초오 · 극독)', sci: 'Aconitum', wiki: 'Aconitum', desc: '아코니틴(Aconitine) 맹독 함유. 잎이 깊게 갈라지지만 뒷면에 솜털과 쑥 향이 없습니다. 소량으로도 호흡마비.' },
+        keyDiff: '감별 핵심: 잎 뒷면의 흰 솜털과 고유의 쑥 향기 유무를 반드시 확인.'
+      },
+      {
+        code: 'PLATE 04 · DAYLILY vs FALSE HELLEBORE',
+        edible: { name: '원추리 (어린순 데침)', sci: 'Hemerocallis fulva', wiki: 'Hemerocallis_fulva', desc: '잎이 매끈하고 길게 늘어지며 주름이 없습니다. 어린순만 끓는 물에 충분히 데쳐 독성(콜히친) 제거 후 섭취.' },
+        toxic: { name: '여로 (맹독)', sci: 'Veratrum', wiki: 'Veratrum', desc: '잎에 대나무처럼 뚜렷한 세로 주름과 솜털이 있고 줄기 밑동이 그물 섬유로 덮여 있습니다. 신경 마비 독성.' },
+        keyDiff: '감별 핵심: 잎 표면에 부채살처럼 깊은 세로 주름이 보이면 여로(절대 금지).'
+      }
+    ];
+
+    function renderBotanicalPlates() {
+      const grid = document.getElementById('botanicalPlatesGrid');
+      if (!grid) return;
+      grid.innerHTML = BOTANICAL_PAIRS.map(p => `
+        <div class="plate-surface p-6 space-y-5">
+          <div class="font-mono-tech text-[10px] tracking-[0.1em] text-[#6E7176]">${p.code}</div>
+          <div class="grid grid-cols-2 gap-4">
+            <div onclick="openPlantLightbox(this)"
+                 data-name="${p.edible.name}" data-sci="${p.edible.sci}" data-desc="${p.edible.desc}" data-status="EDIBLE"
+                 class="space-y-2.5 cursor-zoom-in group">
+              <div class="specimen-photo-box aspect-[4/3] w-full relative flex items-center justify-center">
+                <div class="specimen-fallback absolute inset-0 flex items-center justify-center font-mono-tech text-[9px] text-[#6E7176] transition-opacity">LOADING...</div>
+                <img data-wiki="${p.edible.wiki}" data-sci="${p.edible.sci}" data-ko="${p.edible.name}" alt="${p.edible.name}" class="w-full h-full object-cover opacity-0 relative z-[2]" />
+                <span class="absolute top-2 left-2 z-[3] px-2 py-0.5 bg-[#245947] text-white font-mono-tech text-[8.5px]">EDIBLE</span>
+              </div>
+              <div>
+                <div class="text-sm font-semibold">${p.edible.name}</div>
+                <div class="font-serif-ed italic text-xs text-[#6E7176]">${p.edible.sci}</div>
+                <p class="text-[11px] text-[#6E7176] leading-relaxed mt-1.5">${p.edible.desc}</p>
+              </div>
+            </div>
+
+            <div onclick="openPlantLightbox(this)"
+                 data-name="${p.toxic.name}" data-sci="${p.toxic.sci}" data-desc="${p.toxic.desc}" data-status="LETHAL"
+                 class="space-y-2.5 cursor-zoom-in group">
+              <div class="specimen-photo-box aspect-[4/3] w-full relative flex items-center justify-center">
+                <div class="specimen-fallback absolute inset-0 flex items-center justify-center font-mono-tech text-[9px] text-[#6E7176] transition-opacity">LOADING...</div>
+                <img data-wiki="${p.toxic.wiki}" data-sci="${p.toxic.sci}" data-ko="${p.toxic.name}" alt="${p.toxic.name}" class="w-full h-full object-cover opacity-0 relative z-[2]" />
+                <span class="absolute top-2 left-2 z-[3] px-2 py-0.5 bg-[#D94326] text-white font-mono-tech text-[8.5px]">LETHAL</span>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-[#D94326]">${p.toxic.name}</div>
+                <div class="font-serif-ed italic text-xs text-[#6E7176]">${p.toxic.sci}</div>
+                <p class="text-[11px] text-[#6E7176] leading-relaxed mt-1.5">${p.toxic.desc}</p>
+              </div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-[#141517]/10 text-xs font-medium text-[#141517]">${p.keyDiff}</div>
+        </div>
+      `).join('');
+      hydrateBotanicalPhotos(grid);
+    }
+
+    const DEFENSE_DATA = {
+      airraid: {
+        title: '공습경보 발령 시 즉각 행동 수칙 (3분 파상음)',
+        tag: 'CODE RED · IMMEDIATE SHELTER',
+        steps: [
+          '가장 가까운 지하철역, 지하주차장, 민방위 대피소로 즉시 이동합니다 (엘리베이터 사용 금지).',
+          '야외에서 피할 곳이 없으면 배수로·도랑에 엎드려 두 손으로 눈과 귀를 막고 입을 약간 벌려 고막 파열을 방지합니다.',
+          '운행 중인 차량은 도로 우측에 정차해 비상등을 켠 뒤 키를 꽂아두고 지하 시설로 대피합니다.',
+          '대피 후 KBS 제1라디오(97.3MHz) 등 공식 재난 방송으로 상황 종료 여부를 확인합니다.'
+        ]
+      },
+      alert: {
+        title: '경계경보 발령 시 대응 절차 (1분 평탄음)',
+        tag: 'CODE AMBER · STANDBY',
+        steps: [
+          '화생방·공습에 대비해 72시간 비상 배낭, 신분증, 현금, 라디오, 상비약을 출입문 근처에 집결합니다.',
+          '실내 가스 밸브와 두꺼비집(전기 차단기)을 차단하고 욕조·용기에 예비 식수를 받아둡니다.',
+          '어린이·노약자 동선을 확인하고 가장 가까운 지하 대피소 위치를 재확인합니다.'
+        ]
+      },
+      cbrn: {
+        title: '화생방(화학·생물학·방사능) 오염 대응',
+        tag: 'CBRN · RESPIRATORY & SEALING',
+        steps: [
+          '화학 가스(대부분 공기보다 무거움): 바람이 불어오는 방향이나 직각 방향의 고층 건물 상층부로 대피합니다.',
+          '방사능 낙진: 두꺼운 콘크리트 지하 대피소나 건물 중앙 내력벽 코어로 진입해 최소 24~72시간 외부 공기를 차단합니다.',
+          '창문·문틈을 비닐시트와 덕트 테이프로 이중 밀폐하고, 오염된 겉옷은 즉시 벗어 밀봉 폐기합니다.',
+          '오염 의심 시 린스 없이 비누와 미지근한 물로 샤워해 방사성 먼지를 씻어냅니다.'
+        ]
+      },
+      quake: {
+        title: '강진 · 대규모 정전(블랙아웃) 대응',
+        tag: 'SEISMIC · INFRASTRUCTURE LOSS',
+        steps: [
+          '흔들림이 멈출 때까지 탁자 아래로 들어가 머리와 목을 보호(Drop, Cover, Hold On)합니다.',
+          '흔들림 종료 직후 출입문을 열어 탈출로를 확보하고 가스와 전기를 차단한 뒤 계단으로 광장·운동장으로 대피합니다.',
+          '통신망 마비 시 무리한 전화 통화를 줄이고 문자·재난 라디오(FM 97.3MHz)로 정보를 수신합니다.'
+        ]
+      }
+    };
+
+    function selectDefenseTab(tabId) {
+      ['airraid', 'alert', 'cbrn', 'quake'].forEach(t => {
+        const b = document.getElementById(`def-${t}`);
+        if (!b) return;
+        b.className = t === tabId
+          ? 'px-3.5 py-1.5 text-xs font-medium bg-[#141517] text-white transition'
+          : 'px-3.5 py-1.5 text-xs font-medium bg-white border border-[#141517]/15 text-[#6E7176] hover:text-[#141517] transition';
+      });
+      const d = DEFENSE_DATA[tabId] || DEFENSE_DATA.airraid;
+      document.getElementById('defenseDetailPanel').innerHTML = `
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-5 mb-5 border-b border-[#141517]/10">
+          <h3 class="font-display text-xl font-semibold">${d.title}</h3>
+          <span class="font-mono-tech text-[10px] text-[#D94326] tracking-[0.1em]">${d.tag}</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${d.steps.map((st, idx) => `
+            <div class="flex gap-3.5 p-4 bg-[#F6F5F1] text-xs leading-[1.8]">
+              <span class="font-mono-tech font-semibold text-[#D94326]">0${idx + 1}</span>
+              <span>${st}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    const PACK_ITEMS = [
+      { id: 'water3', name: '식수 3L (생수 2병)', cat: 'WATER', kg: 3.0, opt: true },
+      { id: 'filter', name: '휴대용 정수 필터·정수알약', cat: 'WATER', kg: 0.25, opt: true },
+      { id: 'ration', name: '전투식량 · 에너지바 9식', cat: 'ENERGY', kg: 1.8, opt: true },
+      { id: 'blanket', name: '비상 은박 담요 2매 + 우의', cat: 'SHELTER', kg: 0.35, opt: true },
+      { id: 'tarp', name: '초경량 방수 타프 + 파라코드 15m', cat: 'SHELTER', kg: 0.85, opt: true },
+      { id: 'medkit', name: '지혈대 · 소독약 · 상비약 파우치', cat: 'MEDICAL', kg: 0.65, opt: true },
+      { id: 'mask', name: 'KF94 / 방진 마스크 10매 + 장갑', cat: 'MEDICAL', kg: 0.25, opt: true },
+      { id: 'radio', name: '자가발전 라디오 · 보조배터리 20,000mAh', cat: 'COMMS', kg: 0.75, opt: true },
+      { id: 'light', name: '헤드랜턴 + 파이어스타터 + 휘슬', cat: 'SHELTER', kg: 0.35, opt: true },
+      { id: 'tool', name: '멀티툴 · 덕트테이프 · 신분증/현금', cat: 'COMMS', kg: 0.55, opt: true },
+      { id: 'clothes', name: '보온 의류 · 여벌 양말 (방수팩)', cat: 'SHELTER', kg: 1.1, opt: true },
+      { id: 'stove', name: '소형 버너 + 이소가스 + 티타늄 컵', cat: 'ENERGY', kg: 0.9, opt: false },
+      { id: 'canned', name: '통조림 6캔 (고중량 예비식량)', cat: 'ENERGY', kg: 2.6, opt: false },
+      { id: 'tent', name: '2인용 일반 캠핑 텐트', cat: 'SHELTER', kg: 2.8, opt: false },
+      { id: 'power', name: '대용량 캠핑 파워뱅크', cat: 'COMMS', kg: 2.4, opt: false },
+      { id: 'axe', name: '중형 손도끼 · 야전삽 세트', cat: 'SHELTER', kg: 1.9, opt: false }
+    ];
+    const packSelected = new Set(PACK_ITEMS.filter(i => i.opt).map(i => i.id));
+
+    function renderPackCalibrator() {
+      let totalKg = 0;
+      const cats = { WATER: false, ENERGY: false, SHELTER: false, MEDICAL: false, COMMS: false };
+      PACK_ITEMS.forEach(item => {
+        if (packSelected.has(item.id)) {
+          totalKg += item.kg;
+          cats[item.cat] = true;
+        }
+      });
+
+      const covered = Object.values(cats).filter(Boolean).length;
+      const weightPenalty = totalKg > 12 ? Math.min(35, (totalKg - 12) * 8) : 0;
+      const readiness = Math.max(0, Math.min(100, Math.round((covered / 5) * 100 - weightPenalty)));
+
+      document.getElementById('packWeightVal').textContent = totalKg.toFixed(1);
+      document.getElementById('packReadinessVal').textContent = `${readiness}%`;
+
+      const statusTag = document.getElementById('packStatusTag');
+      const gauge = document.getElementById('packGaugeFill');
+      const pct = Math.min(100, (totalKg / 16) * 100);
+      gauge.style.width = `${pct}%`;
+
+      if (totalKg === 0) {
+        statusTag.textContent = 'EMPTY';
+        statusTag.className = 'font-mono-tech text-[10px] tracking-[0.08em] px-2.5 py-0.5 ml-2 bg-[#ECEAE4] text-[#6E7176]';
+        gauge.style.backgroundColor = '#141517';
+      } else if (totalKg <= 10.5) {
+        statusTag.textContent = 'OPTIMAL · MOBILE';
+        statusTag.className = 'font-mono-tech text-[10px] tracking-[0.08em] px-2.5 py-0.5 ml-2 bg-[#245947] text-white';
+        gauge.style.backgroundColor = '#245947';
+      } else if (totalKg <= 12.0) {
+        statusTag.textContent = 'HEAVY · CAUTION';
+        statusTag.className = 'font-mono-tech text-[10px] tracking-[0.08em] px-2.5 py-0.5 ml-2 bg-[#141517] text-white';
+        gauge.style.backgroundColor = '#141517';
+      } else {
+        statusTag.textContent = 'OVERLOAD (>12KG)';
+        statusTag.className = 'font-mono-tech text-[10px] tracking-[0.08em] px-2.5 py-0.5 ml-2 bg-[#D94326] text-white';
+        gauge.style.backgroundColor = '#D94326';
+      }
+
+      document.getElementById('packCategoryStatus').innerHTML = Object.entries(cats).map(([k, ok]) => `
+        <span class="${ok ? 'text-[#245947] font-semibold' : 'text-[#6E7176] opacity-55'}">${ok ? '●' : '○'} ${k}</span>
+      `).join('');
+
+      document.getElementById('packItemsGrid').innerHTML = PACK_ITEMS.map(it => {
+        const on = packSelected.has(it.id);
+        return `
+          <button onclick="togglePackItem('${it.id}')" class="p-4 text-left border transition flex flex-col justify-between gap-2 ${
+            on ? 'border-[#141517] bg-[#141517] text-white' : 'border-[#141517]/12 bg-white text-[#141517] hover:border-[#141517]'
+          }">
+            <div class="flex items-center justify-between w-full font-mono-tech text-[9px] ${on ? 'text-white/65' : 'text-[#6E7176]'}">
+              <span>${it.cat}</span>
+              <span>${it.kg.toFixed(2)} KG</span>
+            </div>
+            <div class="text-xs font-medium leading-snug">${it.name}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function togglePackItem(id) {
+      if (packSelected.has(id)) packSelected.delete(id);
+      else packSelected.add(id);
+      renderPackCalibrator();
+    }
+
+    function presetPackOptimal() {
+      packSelected.clear();
+      PACK_ITEMS.filter(i => i.opt).forEach(i => packSelected.add(i.id));
+      renderPackCalibrator();
+    }
+
+    function clearPack() {
+      packSelected.clear();
+      renderPackCalibrator();
+    }
+
+    /* ======================================================================
+       5. MODULE 03 — HANOK GEO-READING (7 REGIONAL ARCHITECTURAL SPECIMENS)
+       ====================================================================== */
+    const HANOK_TYPES = [
+      {
+        id: 'gwanbuk', code: 'HN-01', name: '관북형 (함경도)', region: '북부 산간 · 영하 25℃ 극한지',
+        plan: '폐쇄적 田자 겹집 (정주간 통합)', wind: '강력한 북서 시베리아 한풍', water: '결빙 계곡 · 눈 녹임 의존',
+        clues: ['대청마루가 완전히 사라지고 4칸 방이 2열로 밀착된 田자 겹집 구조', '부엌과 방 사이에 벽이 없는 정주간(열기 순환) 배치', '외양간이 집 내부로 들어와 보온과 가축 보호를 동시에 수행'],
+        survivalTip: '이 구조가 보이면 혹한 지대입니다. 개방형 쉘터는 치명적이며, 내부 부피를 최소화한 A-프레임 낙엽 쉘터나 설동이 필수입니다.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><rect x="75" y="28" width="270" height="154" fill="#F6F5F1"/><line x1="210" y1="28" x2="210" y2="182"/><line x1="75" y1="105" x2="345" y2="105"/><rect x="85" y="38" width="115" height="58" fill="#D94326" opacity="0.12" stroke="#D94326" stroke-dasharray="3 3"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="142" y="70" fill="#D94326">JEONGJUGAN (HEAT)</text><text x="278" y="70">ONDOL ROOM</text><text x="142" y="148">KITCHEN HEARTH</text><text x="278" y="148">INDOOR BARN</text><text x="210" y="18" fill="#6E7176">CLOSED 2-ROW THERMAL BLOCK · ZERO DAECGEONG</text></g></svg>`
+      },
+      {
+        id: 'gwanseo', code: 'HN-02', name: '관서형 (평안도)', region: '서북부 평야 · 건조 한랭',
+        plan: '一자 · ㄱ자 홑집 (소형 개구부)', wind: '건조한 북서 계절풍', water: '대동강·청천강 수계 우물',
+        clues: ['一자 배열이지만 남부형과 달리 대청마루가 없거나 매우 좁음', '온돌방 비중이 극대화되고 창문이 작아 열손실을 억제', '전면에 신발을 벗는 좁은 토방이 길게 이어짐'],
+        survivalTip: '강수량이 적고 건조한 추위가 특징입니다. 북서풍을 등지는 방풍벽과 건조한 바닥 단열 침상을 우선 확보하십시오.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><rect x="45" y="58" width="330" height="92" fill="#F6F5F1"/><line x1="135" y1="58" x2="135" y2="150"/><line x1="255" y1="58" x2="255" y2="150"/><rect x="45" y="150" width="330" height="18" fill="#141517" opacity="0.06"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="90" y="108">KITCHEN</text><text x="195" y="108" fill="#D94326">MAIN ONDOL</text><text x="315" y="108">SUB ONDOL</text><text x="210" y="163" fill="#6E7176">NARROW TOBANG (NO OPEN MARU)</text></g></svg>`
+      },
+      {
+        id: 'jungbu', code: 'HN-03', name: '중부형 (경기·충청)', region: '한반도 중부 · 사계절 뚜렷',
+        plan: 'ㄱ자 · ㄷ자 · ㅁ자 절충형', wind: '겨울 북서풍 / 여름 남동풍', water: '금강·한강 유역 계곡 및 우물',
+        clues: ['안방(온돌)과 대청마루가 ㄱ자 형태로 꺾여 공존하는 절충 구조', '겨울 보온(온돌)과 여름 통풍(대청)을 동시에 해결', '마당을 감싸는 ㄷ자·ㅁ자 배치로 북서풍을 차단'],
+        survivalTip: '사계절 기온 차가 극심한 중부 내륙입니다. 계절에 따라 하절기는 통풍·배수, 동절기는 30cm 낙엽 바닥 단열로 전략을 즉시 전환해야 합니다.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><path d="M70 36 H340 V106 H165 V176 H70 Z" fill="#F6F5F1"/><line x1="165" y1="36" x2="165" y2="106"/><line x1="255" y1="36" x2="255" y2="106"/><rect x="165" y="36" width="90" height="70" fill="#245947" opacity="0.12"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="118" y="75">ANBANG</text><text x="210" y="75" fill="#245947">DAECHEONG</text><text x="298" y="75">GEONNEON</text><text x="118" y="145">KITCHEN</text><text x="260" y="152" fill="#D94326">COURTYARD · WIND SHIELD</text></g></svg>`
+      },
+      {
+        id: 'nambu', code: 'HN-04', name: '남부형 (전라·경상)', region: '남부 저지대 · 고온다습',
+        plan: '개방형 一자 홑집 + 넓은 대청', wind: '여름 남서·남동 습윤풍', water: '풍부한 하천 · 높은 지하수위',
+        clues: ['앞뒤로 문이 뚫린 넓은 개방형 대청마루가 가옥 중앙을 차지', '통풍을 극대화하기 위해 방을 한 줄(一자 홑집)로 길게 배열', '지면 습기를 피하기 위해 기단과 툇마루 높이가 높게 형성'],
+        survivalTip: '고온다습·폭우 빈발 지역입니다. 지면 습기와 침수를 피할 수 있는 고상식 쉘터나 통풍형 타프 구조를 우선하십시오.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><rect x="40" y="64" width="340" height="80" fill="#F6F5F1"/><rect x="148" y="64" width="124" height="80" fill="#245947" opacity="0.15"/><line x1="148" y1="64" x2="148" y2="144"/><line x1="272" y1="64" x2="272" y2="144"/><path d="M210 24 V186" stroke="#D94326" stroke-dasharray="4 3"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="94" y="108">ONDOL</text><text x="210" y="108" fill="#245947">OPEN DAECHEONG</text><text x="326" y="108">ROOM</text><text x="210" y="18" fill="#D94326">CROSS-VENTILATION AXIS ↕</text></g></svg>`
+      },
+      {
+        id: 'jeju', code: 'HN-05', name: '제주형 (화산섬)', region: '제주 해안·중산간 · 태풍 강풍',
+        plan: '안거리·밖거리 분리 + 낮은 현무암 돌담', wind: '연중 강한 해풍 및 태풍', water: '투수성 현무암 (해안 용천수)',
+        clues: ['구멍 뚫린 검은 현무암 돌담(바람 투과)과 낮은 지붕 높이', '초가(새) 지붕이 강풍에 날리지 않게 굵은 줄을 바둑판처럼 결속', '정낭(나무 막대 3개) 출입구와 안거리·밖거리 독립 동 배치'],
+        survivalTip: '현무암 지대는 비가 와도 지표에 물이 고이지 않습니다. 내륙 건천보다 해안선 용천수를 탐색하고 낮은 방풍 쉘터를 결속하십시오.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><path d="M70 112 Q210 46 350 112 Z" fill="#F6F5F1"/><path d="M120 92 L120 112 M165 78 L165 112 M210 72 L210 112 M255 78 L255 112 M300 92 L300 112" stroke="#D94326" stroke-width="1"/><rect x="92" y="112" width="236" height="58" fill="#FFFFFF"/><rect x="45" y="128" width="38" height="42" fill="#141517" opacity="0.12"/><rect x="337" y="128" width="38" height="42" fill="#141517" opacity="0.12"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="210" y="42" fill="#D94326">ROPE-NETTED LOW AERODYNAMIC ROOF</text><text x="210" y="145">SANGBANG · BASALT WALL</text></g></svg>`
+      },
+      {
+        id: 'ulleung', code: 'HN-06', name: '울릉도형 (다설 도서)', region: '동해 울릉도 · 연 3m 폭설',
+        plan: '3칸 겹집 + 외벽 우데기(방설막)', wind: '강한 해양성 폭설풍', water: '급경사 화산 용출수 풍부',
+        clues: ['본채 바깥을 억새·판자로 한 번 더 감싼 이중 외벽 "우데기" 설치', '폭설 시 실내에서 이동할 수 있도록 외벽과 본채 사이에 축담(복도) 확보', '경사진 화산섬 지형에 맞춘 소규모 3칸 투막집 구조'],
+        survivalTip: '단시간에 1m 이상 폭설이 내리는 다설지입니다. 지붕 붕괴 위험을 피하고 출구 매몰 대비 환기구와 삽을 반드시 실내에 보관하십시오.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><rect x="65" y="34" width="290" height="142" stroke="#D94326" stroke-dasharray="5 3" fill="#D94326" fill-opacity="0.05"/><rect x="108" y="64" width="204" height="82" fill="#FFFFFF"/><line x1="176" y1="64" x2="176" y2="146"/><line x1="244" y1="64" x2="244" y2="146"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="210" y="24" fill="#D94326">OUTER UDEGI (SNOW SHIELD SHELL)</text><text x="210" y="54" fill="#6E7176">INTERIOR CHUKDAM CORRIDOR</text><text x="210" y="108">3-BAY CORE ROOMS</text></g></svg>`
+      },
+      {
+        id: 'yeongdong', code: 'HN-07', name: '영동 산간형 (태백산맥)', region: '강원 산간 · 폭설·고산 한파',
+        plan: '까치구멍집 · 겹집 + 실내 외양간', wind: '태백산맥 강풍 및 산곡풍', water: '산간 계곡수 · 설해수',
+        clues: ['지붕 용마루 양끝에 연기를 빼내는 삼각형 "까치구멍" 존재', '폭설 시 밖으로 나가지 않고 생활하도록 마당 기능(봉당)을 실내화', '굴뚝 대신 지붕 구멍으로 연기를 배출하며 천장 열기를 유지'],
+        survivalTip: '산악 고지대 폭설·고립 구역입니다. 화덕 사용 시 반드시 천장 배기구를 확보해 일산화탄소를 배출하고 30cm 바닥 단열을 유지하십시오.',
+        svg: `<svg viewBox="0 0 420 210" class="w-full h-auto"><g stroke="#141517" stroke-width="1.4" fill="none"><polygon points="60,115 210,36 360,115" fill="#F6F5F1"/><polygon points="104,92 126,80 126,98" fill="#D94326" stroke="#D94326"/><polygon points="316,92 294,80 294,98" fill="#D94326" stroke="#D94326"/><rect x="86" y="115" width="248" height="62" fill="#FFFFFF"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517" text-anchor="middle"><text x="210" y="24" fill="#D94326">KKACHI-GUMONG (ROOF SMOKE VENTS)</text><text x="210" y="150">INDOOR BONGDANG + BARN</text></g></svg>`
+      }
+    ];
+
+    let activeHanokId = 'gwanbuk';
+    let hanokQuizList = [];
+    let hanokQuizIdx = 0;
+    let hanokQuizScore = 0;
+    let hanokQuizAnswered = false;
+
+    function selectHanok(id) {
+      activeHanokId = id;
+      const h = HANOK_TYPES.find(x => x.id === id) || HANOK_TYPES[0];
+
+      document.getElementById('hanokTypeList').innerHTML = HANOK_TYPES.map(t => `
+        <button onclick="selectHanok('${t.id}')" class="w-full px-4 py-3 text-left border transition flex items-center justify-between ${
+          t.id === id ? 'border-[#141517] bg-[#141517] text-white' : 'border-[#141517]/10 bg-white text-[#141517] hover:border-[#141517]'
+        }">
+          <div>
+            <div class="font-mono-tech text-[9px] ${t.id === id ? 'text-[#D94326]' : 'text-[#6E7176]'}">${t.code}</div>
+            <div class="text-xs font-semibold mt-0.5">${t.name}</div>
+          </div>
+          <span class="font-mono-tech text-[10px] opacity-50">→</span>
+        </button>
+      `).join('');
+
+      document.getElementById('hanokPlateDetail').innerHTML = `
+        <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#141517]/10 pb-5">
+          <div>
+            <div class="font-mono-tech text-[10px] tracking-[0.14em] text-[#D94326]">${h.code} · ${h.region}</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">${h.name}</h2>
+          </div>
+          <span class="font-mono-tech text-[10px] px-3 py-1 bg-[#F6F5F1] border border-[#141517]/10">${h.plan}</span>
+        </div>
+
+        <div class="cad-grid p-6">${h.svg}</div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+          <div class="p-4 bg-[#F6F5F1] space-y-1">
+            <div class="font-mono-tech text-[9.5px] text-[#6E7176]">DOMINANT WIND & CLIMATE</div>
+            <div class="font-semibold">${h.wind}</div>
+          </div>
+          <div class="p-4 bg-[#F6F5F1] space-y-1">
+            <div class="font-mono-tech text-[9.5px] text-[#6E7176]">WATER AVAILABILITY</div>
+            <div class="font-semibold">${h.water}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="font-mono-tech text-[10px] text-[#6E7176]">ARCHITECTURAL CLUES</div>
+          ${h.clues.map((c, i) => `<div class="flex gap-3 text-xs leading-relaxed"><span class="font-mono-tech text-[#D94326] font-semibold">0${i + 1}</span><span>${c}</span></div>`).join('')}
+        </div>
+
+        <div class="border-l-2 border-[#D94326] pl-4 text-xs leading-[1.8]">
+          <div class="font-mono-tech text-[9.5px] font-semibold text-[#D94326] mb-1">SURVIVAL TRANSLATION</div>
+          ${h.survivalTip}
+        </div>
+      `;
+    }
+
+    function setHanokMode(mode) {
+      const isCat = mode === 'catalog';
+      document.getElementById('hanokCatalogView').classList.toggle('hidden', !isCat);
+      document.getElementById('hanokDiagnosticView').classList.toggle('hidden', isCat);
+      document.getElementById('hmode-catalog').className = isCat
+        ? 'px-5 py-2.5 text-xs font-mono-tech bg-[#141517] text-white transition'
+        : 'px-5 py-2.5 text-xs font-mono-tech border border-[#141517]/20 bg-white text-[#141517] transition';
+      document.getElementById('hmode-diagnostic').className = !isCat
+        ? 'px-5 py-2.5 text-xs font-mono-tech bg-[#141517] text-white transition'
+        : 'px-5 py-2.5 text-xs font-mono-tech border border-[#141517]/20 bg-white text-[#141517] transition';
+      if (!isCat) startHanokQuiz();
+    }
+
+    function startHanokQuiz() {
+      hanokQuizList = [...HANOK_TYPES].sort(() => Math.random() - 0.5).slice(0, 5);
+      hanokQuizIdx = 0;
+      hanokQuizScore = 0;
+      renderHanokQuizQuestion();
+    }
+
+    function renderHanokQuizQuestion() {
+      hanokQuizAnswered = false;
+      const target = hanokQuizList[hanokQuizIdx];
+      document.getElementById('hanokQuizProgress').textContent = `0${hanokQuizIdx + 1} / 0${hanokQuizList.length} · SCORE ${hanokQuizScore}`;
+      document.getElementById('hanokQuizCanvas').innerHTML = `
+        <div class="font-mono-tech text-[10px] text-[#6E7176]">UNIDENTIFIED STRUCTURE · READ PLAN TO DETERMINE REGION</div>
+        <div class="cad-grid p-6">${target.svg}</div>
+      `;
+      document.getElementById('hanokQuizClues').innerHTML = `
+        <div class="font-mono-tech text-[10px] text-[#6E7176] mb-2">FIELD OBSERVATIONS</div>
+        ${target.clues.map((c, i) => `<div class="flex gap-2.5"><span class="font-mono-tech text-[#D94326] font-semibold">0${i + 1}</span><span>${c}</span></div>`).join('')}
+      `;
+
+      const distractors = HANOK_TYPES.filter(x => x.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      const opts = [target, ...distractors].sort(() => Math.random() - 0.5);
+      document.getElementById('hanokQuizOptions').innerHTML = opts.map(o => `
+        <button onclick="answerHanokQuiz('${o.id}')" id="hqopt-${o.id}" class="p-3 text-left border border-[#141517]/15 bg-[#F6F5F1] hover:border-[#141517] text-xs font-semibold transition">${o.name}</button>
+      `).join('');
+
+      const res = document.getElementById('hanokQuizResult');
+      res.classList.add('hidden');
+      document.getElementById('hanokQuizNextBtn').textContent = hanokQuizIdx === hanokQuizList.length - 1 ? 'RESTART DIAGNOSTIC ↺' : 'NEXT SPECIMEN →';
+    }
+
+    function answerHanokQuiz(chosenId) {
+      if (hanokQuizAnswered) return;
+      hanokQuizAnswered = true;
+      const target = hanokQuizList[hanokQuizIdx];
+      const ok = chosenId === target.id;
+      if (ok) hanokQuizScore++;
+      document.getElementById('hanokQuizProgress').textContent = `0${hanokQuizIdx + 1} / 0${hanokQuizList.length} · SCORE ${hanokQuizScore}`;
+
+      const res = document.getElementById('hanokQuizResult');
+      res.classList.remove('hidden');
+      res.className = ok
+        ? 'p-4 text-xs leading-relaxed border-l-2 border-[#245947] bg-[#F6F5F1]'
+        : 'p-4 text-xs leading-relaxed border-l-2 border-[#D94326] bg-[#F6F5F1]';
+      res.innerHTML = `<div class="font-mono-tech text-[10px] font-semibold ${ok ? 'text-[#245947]' : 'text-[#D94326]'} mb-1">${ok ? 'CORRECT IDENTIFICATION' : `INCORRECT · ANSWER: ${target.name}`}</div>${target.survivalTip}`;
+    }
+
+    function advanceHanokQuiz() {
+      if (hanokQuizIdx < hanokQuizList.length - 1) {
+        hanokQuizIdx++;
+        renderHanokQuizQuestion();
+      } else {
+        startHanokQuiz();
+      }
+    }
+
+    /* ======================================================================
+       6. MODULE 04 — FIREARMS-GRADE 3D CAD BLUEPRINT SHELTER STUDIO
+       Interactive Three.js Exploded-View & Step-by-Step Blueprint (6 Shelters)
+       ====================================================================== */
+    const SHELTERS = [
+      {
+        id: 'korea_aframe', dwg: 'TS-SH-01', code: 'CAD-01 · KOREA TEMPERATE FOREST', name: '한국 산악형 A-프레임 낙엽 쉘터',
+        time: '2.5 HRS', rating: 'COLD (-10°C)', materials: ['중심봉 1', '측면 골조 24', '마른 낙엽 60cm+'],
+        stepTitles: ['중심봉 · 45° 골조 구축', '30cm 낙엽 단열 침상', '60cm 외벽 낙엽 피복', '체온 보존 · 배수로 마감'],
+        steps: [
+          'Y자 지주목에 중심봉(Ridge Pole)을 걸고 45° 측면 골조를 인체 크기에 맞춰 최소화합니다.',
+          '바닥에 30cm 이상 마른 낙엽 침상을 압축해 지면 냉기(전도 열손실)를 차단합니다.',
+          '외벽 전체에 60cm 두께로 낙엽과 솔가지 단열층을 적층해 방풍·보온 외피를 완성합니다.',
+          '입구는 북서풍 반대로 배치하고 외곽 배수로(Drainage Trench)를 파 침수를 방지합니다.'
+        ],
+        hazardNote: '고사목 아래 설치 금지(강풍 낙하). 내부 부피가 크면 체온 보온 실패.'
+      },
+      {
+        id: 'arctic_quinzy', dwg: 'TS-SH-02', code: 'CAD-02 · ARCTIC & ALPINE SNOW', name: '북극 · 고산 퀸지 / 설동',
+        time: '3.5 HRS', rating: 'SUB-ZERO (-35°C)', materials: ['눈 더미 3m', '30cm 두께 막대', '눈삽'],
+        stepTitles: ['30cm 소결 눈 돔 성형', '고상 설상 침상 굴착', '하향 입구 · 냉기 함정', '이중 10cm 환기구 관통'],
+        steps: [
+          '눈을 높이 2m 반구로 쌓아 1~2시간 소결(경화)시킨 뒤 30cm 두께 확인 막대를 꽂습니다.',
+          '바닥보다 높은 단열 설상 침상(Elevated Bed)을 남겨두고 내부 돔을 굴착합니다.',
+          '입구 터널을 침상보다 낮게 파 무거운 냉기가 바닥으로 가라앉는 냉기 함정(Cold Well)을 만듭니다.',
+          '천장과 측면에 지름 10cm 이상 환기구(Vent Shaft) 2개를 관통해 CO2 질식을 차단합니다.'
+        ],
+        hazardNote: '환기구 미설치 시 이산화탄소 축적 질식. 내부 화기 사용 엄금.'
+      },
+      {
+        id: 'desert_trench', dwg: 'TS-SH-03', code: 'CAD-03 · HYPER-ARID DESERT', name: '사막 반지하 이중 차양호',
+        time: '1.5 HRS', rating: 'HEAT (+45°C)', materials: ['차광 방수포 2장', '모래주머니/돌', '지지대 4'],
+        stepTitles: ['60cm 반지하 참호 굴착', '1차 하부 복사 차단막', '2차 상부 직사광 차양', '30cm 대류 냉각 공기층'],
+        steps: [
+          '서늘한 새벽 깊이 60cm의 반지하 참호(Sunken Trench)를 파 지열 복사열을 피합니다.',
+          '참호 상단에 1차 복사열 차단막(Lower Radiant Tarp)을 말뚝과 돌로 고정합니다.',
+          '30cm 간격을 두고 2차 상부 직사광 차양막(Upper Solar Shield)을 씌워 공기층을 확보합니다.',
+          '이중 막 사이의 30cm 대류 공기층이 열기를 배출해 지표면 대비 15℃ 낮은 그늘을 유지합니다.'
+        ],
+        hazardNote: '단일 천막은 복사열 투과. 반드시 30cm 이중 공기층 확보.'
+      },
+      {
+        id: 'tropical_raised', dwg: 'TS-SH-04', code: 'CAD-04 · EQUATORIAL RAINFOREST', name: '열대우림 고상식 플랫폼 쉘터',
+        time: '2.5 HRS', rating: 'MONSOON / PESTS', materials: ['Y자 지주 4', '침상 통나무', '야자잎 대량'],
+        stepTitles: ['60cm 고상 침상 결속', '45° 급경사 지붕 트러스', '야자잎 기와식 지붕', '침수 · 독충 이격 확인'],
+        steps: [
+          '침수와 독충·독사를 피하기 위해 4개의 견고한 지주로 지상 60cm 고상 침상(Raised Deck)을 결속합니다.',
+          '침상 상부에 45° 이상 급경사 A-프레임 지붕 트러스를 설치합니다.',
+          '야자잎을 아래에서 위로 기와처럼 겹쳐 열대 스콜 폭우를 즉각 배수합니다.',
+          '침상 하부 60cm 통풍 공간을 유지해 습기와 참호족(Trench Foot)을 예방합니다.'
+        ],
+        hazardNote: '지붕 경사 45° 미만 시 열대 스콜 폭우 누수 위험.'
+      },
+      {
+        id: 'coastal_leanto', dwg: 'TS-SH-05', code: 'CAD-05 · COASTAL & HIGH WIND', name: '강풍 · 해안 유목 린투',
+        time: '1.5 HRS', rating: 'GALE WIND', materials: ['유목 가로봉', '경사 지붕재', '화덕 반사벽'],
+        stepTitles: ['45° 방풍 유목 골조', '방풍 외피 · 건조 침상', '통나무 복사열 반사벽', '1.5m 화덕 · 열반사 완성'],
+        steps: [
+          '주풍향을 등지고 45° 경사의 낮은 방풍 골조(Lean-To Frame)를 단단히 결속합니다.',
+          '경사면에 유목·방수포를 겹치고 바닥에 건조 침상을 깔아 강풍과 습기를 차단합니다.',
+          '전면 1.5m 앞에 통나무 화덕 반사벽(Heat Reflector Wall)을 세워 열기를 내부로 반사합니다.',
+          '만조 수위선보다 충분히 높은 안전 지대에 구축하고 불티 비산을 감시합니다.'
+        ],
+        hazardNote: '만조 침수 구역 설치 금지. 화덕과 지붕 최소 1.5m 이격.'
+      },
+      {
+        id: 'urban_rubble', dwg: 'TS-SH-06', code: 'CAD-06 · URBAN CRISIS', name: '도심 붕괴지 잔해 보강 쉘터',
+        time: '0.5 HRS', rating: 'URBAN / CBRN', materials: ['비닐시트 + 테이프', '실내 텐트/이불', '골판지'],
+        stepTitles: ['내력벽 코어 공간 확보', '창호 비닐 이중 밀폐', '+6°C 실내 마이크로 텐트', '무화기 안전 구역 점검'],
+        steps: [
+          '외벽 창문에서 떨어진 콘크리트 내력벽 코어(Load-Bearing Core) 내부를 확보합니다.',
+          '창문과 문틈을 비닐시트·덕트테이프로 이중 밀폐(Double Seal)해 분진과 낙진을 차단합니다.',
+          '바닥 골판지 매트 위에 텐트·이불로 방 안의 방(Micro-Climate Tent)을 설치해 +6℃ 보온합니다.',
+          '밀폐 실내에서 숯·버너 등 일체의 연소 화기를 금지해 CO 중독을 원천 차단합니다.'
+        ],
+        hazardNote: '밀폐 실내에서 숯·가스버너 사용 시 일산화탄소 중독 치명적.'
+      }
+    ];
+
+    let activeShelterId = 'korea_aframe';
+    const cadLayers = { frame: true, insulation: true, thermal: true, hazard: true };
+
+    let shScene, shCamera, shRenderer, shModelRoot, shGuideGroup;
+    let shParts = [];
+    let shExplode = 0, shTgtExplode = 0;
+    let shStepLimit = 1, shStepMode = 'step';
+    let shWireOnly = false, shShowTags = true;
+    let shAutoBuild = false, shAutoTimer = null;
+    let shAz = 0.74, shEl = 0.42, shDist = 6.2;
+    let shTgtAz = 0.74, shTgtEl = 0.42, shTgtDist = 6.2;
+    let shDrag = false, shPrevX = 0, shPrevY = 0;
+    let shAnimStarted = false;
+    const ACTIVE_STEP_EDGE_COLOR = typeof THREE !== 'undefined' ? new THREE.Color(0xFF724D) : null;
+
+    function initShelter3D() {
+      const canvas = document.getElementById('shelter3DCanvas');
+      const wrap = document.getElementById('shelterCadViewport');
+      if (!canvas || !wrap || typeof THREE === 'undefined') return;
+      if (shRenderer) { resizeShelter3D(); return; }
+
+      const w = Math.max(wrap.clientWidth, 640);
+      const h = Math.max(wrap.clientHeight, 420);
+
+      shScene = new THREE.Scene();
+      shCamera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+      shRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      shRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+      shRenderer.setSize(w, h, false);
+
+      // Subtle Blueprint Floor Grid & Engineering Axes
+      const grid = new THREE.GridHelper(8, 24, 0x3D7EB8, 0x1A3654);
+      grid.position.y = -0.01;
+      shScene.add(grid);
+
+      shScene.add(new THREE.AmbientLight(0xB8DCFF, 0.9));
+      const dl = new THREE.DirectionalLight(0xFFFFFF, 0.65);
+      dl.position.set(4, 7, 5);
+      shScene.add(dl);
+
+      shModelRoot = new THREE.Group();
+      shGuideGroup = new THREE.Group();
+      shScene.add(shModelRoot, shGuideGroup);
+
+      // Orbit Drag & Wheel Zoom for 3D Blueprint
+      const pt = e => e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+      canvas.addEventListener('mousedown', e => { shDrag = true; const p = pt(e); shPrevX = p.x; shPrevY = p.y; });
+      window.addEventListener('mousemove', e => {
+        if (!shDrag || currentModule !== 'shelter') return;
+        const p = pt(e);
+        shTgtAz -= (p.x - shPrevX) * 0.008;
+        shTgtEl = Math.max(0.08, Math.min(1.48, shTgtEl + (p.y - shPrevY) * 0.007));
+        shPrevX = p.x; shPrevY = p.y;
+      });
+      window.addEventListener('mouseup', () => { shDrag = false; });
+      canvas.addEventListener('touchstart', e => { shDrag = true; const p = pt(e); shPrevX = p.x; shPrevY = p.y; }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (!shDrag || currentModule !== 'shelter') return;
+        const p = pt(e);
+        shTgtAz -= (p.x - shPrevX) * 0.008;
+        shTgtEl = Math.max(0.08, Math.min(1.48, shTgtEl + (p.y - shPrevY) * 0.007));
+        shPrevX = p.x; shPrevY = p.y;
+      }, { passive: true });
+      window.addEventListener('touchend', () => { shDrag = false; });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        shTgtDist = Math.max(3.6, Math.min(9.5, shTgtDist + e.deltaY * 0.0028));
+      }, { passive: false });
+      window.addEventListener('resize', resizeShelter3D);
+
+      buildShelterModel(activeShelterId);
+      applyCadLayers();
+      if (!shAnimStarted) {
+        shAnimStarted = true;
+        animateShelter3D();
+      }
+    }
+
+    function resizeShelter3D() {
+      const wrap = document.getElementById('shelterCadViewport');
+      if (!wrap || !shRenderer || !shCamera) return;
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      shCamera.aspect = w / h;
+      shCamera.updateProjectionMatrix();
+      shRenderer.setSize(w, h, false);
+    }
+
+    function makeBlueprintMesh(geo, { fillHex = 0x1A4977, edgeHex = 0x8AC8FF, opacity = 0.24, pos = [0, 0, 0], rot = [0, 0, 0] } = {}) {
+      const grp = new THREE.Group();
+      grp.position.set(...pos);
+      grp.rotation.set(...rot);
+
+      const solidMat = new THREE.MeshPhongMaterial({
+        color: fillHex,
+        transparent: true,
+        opacity,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const solid = new THREE.Mesh(geo, solidMat);
+      solid.userData.baseOpacity = opacity;
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 22),
+        new THREE.LineBasicMaterial({ color: edgeHex, transparent: true, opacity: 0.94 })
+      );
+      edges.userData.origColor = new THREE.Color(edgeHex);
+      grp.add(solid, edges);
+      return { grp, solid, edges };
+    }
+
+    function registerCadPart({ meshes, basePos = [0, 0, 0], explodeVec = [0, 1, 0], layer = 'frame', step = 1, label = '', labelOffset = [0, 0.3, 0] }) {
+      const group = new THREE.Group();
+      group.position.set(...basePos);
+      const fillMeshes = [], edgeLines = [];
+      meshes.forEach(m => {
+        group.add(m.grp);
+        fillMeshes.push(m.solid);
+        edgeLines.push(m.edges);
+      });
+      shModelRoot.add(group);
+
+      const p0 = new THREE.Vector3(...basePos);
+      const p1 = p0.clone().add(new THREE.Vector3(...explodeVec));
+      const gGeo = new THREE.BufferGeometry().setFromPoints([p0, p1]);
+      const gMat = new THREE.LineDashedMaterial({
+        color: layer === 'hazard' || layer === 'thermal' ? 0xD94326 : 0x6BB6FF,
+        dashSize: 0.1,
+        gapSize: 0.07,
+        transparent: true,
+        opacity: 0
+      });
+      const guideLine = new THREE.Line(gGeo, gMat);
+      guideLine.computeLineDistances();
+      shGuideGroup.add(guideLine);
+
+      shParts.push({
+        group,
+        basePos: p0,
+        explodeVec: new THREE.Vector3(...explodeVec),
+        layer,
+        step,
+        label,
+        labelOffset: new THREE.Vector3(...labelOffset),
+        fillMeshes,
+        edgeLines,
+        guideLine,
+        animProgress: 0.0
+      });
+    }
+
+    function buildShelterModel(id) {
+      if (!shModelRoot) return;
+      while (shModelRoot.children.length) shModelRoot.remove(shModelRoot.children[0]);
+      while (shGuideGroup.children.length) shGuideGroup.remove(shGuideGroup.children[0]);
+      shParts = [];
+
+      const BLUE = { fillHex: 0x1D558C, edgeHex: 0x8AC8FF, opacity: 0.24 };
+      const INSUL = { fillHex: 0x1E6B4B, edgeHex: 0x7DF2B2, opacity: 0.28 };
+      const THERM = { fillHex: 0xA8371E, edgeHex: 0xFF8368, opacity: 0.28 };
+      const HAZ = { fillHex: 0xD94326, edgeHex: 0xFF6B4E, opacity: 0.32 };
+
+      if (id === 'korea_aframe') {
+        const frameMeshes = [
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.055, 0.055, 2.8, 10), { ...BLUE, pos: [0, 1.25, 0], rot: [Math.PI / 2, 0, 0] }),
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), { ...BLUE, pos: [0, 0.68, 1.35] }),
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), { ...BLUE, pos: [0, 0.68, -1.35] })
+        ];
+        for (let z = -1.15; z <= 1.16; z += 0.38) {
+          frameMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.032, 0.036, 1.82, 8), { ...BLUE, pos: [-0.62, 0.62, z], rot: [0, 0, -0.78] }));
+          frameMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.032, 0.036, 1.82, 8), { ...BLUE, pos: [0.62, 0.62, z], rot: [0, 0, 0.78] }));
+        }
+        registerCadPart({ meshes: frameMeshes, explodeVec: [0, 0.9, 0], layer: 'frame', step: 1, label: '01 RIDGE & 45° RIBS', labelOffset: [0, 1.5, 0] });
+
+        registerCadPart({
+          meshes: [makeBlueprintMesh(new THREE.BoxGeometry(1.1, 0.30, 2.2), { ...INSUL, pos: [0, 0.16, 0] })],
+          explodeVec: [0, 0.45, 0.85], layer: 'insulation', step: 2, label: '02 30CM LEAF BEDDING', labelOffset: [0, 0.32, 0.8]
+        });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(0.24, 1.85, 2.6), { ...INSUL, pos: [-0.74, 0.68, 0], rot: [0, 0, -0.78] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(0.24, 1.85, 2.6), { ...INSUL, pos: [0.74, 0.68, 0], rot: [0, 0, 0.78] })
+          ],
+          explodeVec: [0, 1.45, 0], layer: 'insulation', step: 3, label: '03 60CM DEBRIS CLADDING', labelOffset: [0.8, 1.15, 0]
+        });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(3.2, 0.06, 0.18), { ...HAZ, pos: [0, 0.03, 1.75] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(3.2, 0.06, 0.18), { ...HAZ, pos: [0, 0.03, -1.75] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(0.18, 0.06, 3.68), { ...HAZ, pos: [-1.62, 0.03, 0] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(0.18, 0.06, 3.68), { ...HAZ, pos: [1.62, 0.03, 0] })
+          ],
+          explodeVec: [0, -0.55, 0], layer: 'hazard', step: 4, label: '04 DRAINAGE TRENCH', labelOffset: [1.5, 0.15, 1.2]
+        });
+      } else if (id === 'arctic_quinzy') {
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.SphereGeometry(1.55, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), { ...BLUE, pos: [0, 0, 0] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), { ...BLUE, pos: [0.95, 1.15, 0], rot: [0, 0, -0.7] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), { ...BLUE, pos: [-0.95, 1.15, 0], rot: [0, 0, 0.7] })
+          ],
+          explodeVec: [0, 1.25, 0], layer: 'frame', step: 1, label: '01 30CM SINTERED DOME', labelOffset: [0, 1.65, 0]
+        });
+        registerCadPart({
+          meshes: [makeBlueprintMesh(new THREE.BoxGeometry(1.65, 0.42, 1.15), { ...INSUL, pos: [0, 0.22, -0.22] })],
+          explodeVec: [0, 0.5, -0.9], layer: 'insulation', step: 2, label: '02 ELEVATED SNOW BENCH', labelOffset: [0, 0.55, -0.4]
+        });
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(0.82, 0.58, 1.15), { ...THERM, pos: [0, 0.18, 1.55] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(0.95, 0.24, 0.75), { ...THERM, pos: [0, -0.12, 0.9] })
+          ],
+          explodeVec: [0, 0.15, 1.15], layer: 'thermal', step: 3, label: '03 COLD-AIR TRAP WELL', labelOffset: [0, 0.4, 1.7]
+        });
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.75, 12), { ...HAZ, pos: [0, 1.55, 0] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.65, 12), { ...HAZ, pos: [1.05, 0.95, 0.2], rot: [0, 0, -0.95] })
+          ],
+          explodeVec: [0, 1.9, 0], layer: 'hazard', step: 4, label: '04 DUAL 10CM CO2 VENTS', labelOffset: [0.3, 1.95, 0]
+        });
+      } else if (id === 'desert_trench') {
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.55, 0.35), { ...BLUE, pos: [0, 0.28, -0.95] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.55, 0.35), { ...BLUE, pos: [0, 0.28, 0.95] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.08, 1.6), { ...BLUE, pos: [0, 0.04, 0] })
+          ],
+          explodeVec: [0, -0.45, 0], layer: 'frame', step: 1, label: '01 60CM SUNKEN TRENCH', labelOffset: [-1.1, 0.35, 0.9]
+        });
+        registerCadPart({
+          meshes: [makeBlueprintMesh(new THREE.BoxGeometry(2.85, 0.06, 2.1), { ...INSUL, pos: [0, 0.78, 0] })],
+          explodeVec: [0, 0.75, 0], layer: 'insulation', step: 2, label: '02 LOWER RADIANT TARP', labelOffset: [0, 0.86, 0.9]
+        });
+        const upperMeshes = [makeBlueprintMesh(new THREE.BoxGeometry(3.15, 0.06, 2.35), { ...BLUE, pos: [0, 1.28, 0] })];
+        [[-1.4, -1.0], [1.4, -1.0], [-1.4, 1.0], [1.4, 1.0]].forEach(([x, z]) => {
+          upperMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 8), { ...BLUE, pos: [x, 0.65, z] }));
+        });
+        registerCadPart({
+          meshes: upperMeshes, explodeVec: [0, 1.55, 0], layer: 'frame', step: 3, label: '03 UPPER SOLAR SHIELD', labelOffset: [0, 1.45, 0]
+        });
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(2.4, 0.05, 0.14), { ...THERM, pos: [0, 1.03, -0.45] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.4, 0.05, 0.14), { ...THERM, pos: [0, 1.03, 0] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.4, 0.05, 0.14), { ...THERM, pos: [0, 1.03, 0.45] })
+          ],
+          explodeVec: [0.95, 1.05, 0], layer: 'thermal', step: 4, label: '04 30CM CONVECTIVE GAP', labelOffset: [1.25, 1.05, 0]
+        });
+      } else if (id === 'tropical_raised') {
+        const deckMeshes = [makeBlueprintMesh(new THREE.BoxGeometry(2.3, 0.14, 1.35), { ...BLUE, pos: [0, 0.72, 0] })];
+        [[-1.08, -0.62], [1.08, -0.62], [-1.08, 0.62], [1.08, 0.62]].forEach(([x, z]) => {
+          deckMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.95, 8), { ...BLUE, pos: [x, 0.98, z] }));
+        });
+        registerCadPart({ meshes: deckMeshes, explodeVec: [0, 0.45, 0], layer: 'frame', step: 1, label: '01 60CM RAISED DECK', labelOffset: [-1.1, 0.8, 0.6] });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.045, 0.045, 2.5, 8), { ...BLUE, pos: [0, 2.15, 0], rot: [0, 0, Math.PI / 2] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), { ...BLUE, pos: [-1.08, 1.75, -0.42], rot: [0.78, 0, 0] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), { ...BLUE, pos: [-1.08, 1.75, 0.42], rot: [-0.78, 0, 0] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), { ...BLUE, pos: [1.08, 1.75, -0.42], rot: [0.78, 0, 0] }),
+            makeBlueprintMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), { ...BLUE, pos: [1.08, 1.75, 0.42], rot: [-0.78, 0, 0] })
+          ],
+          explodeVec: [0, 1.15, 0], layer: 'frame', step: 2, label: '02 45° ROOF TRUSS', labelOffset: [0, 2.3, 0]
+        });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.10, 1.55), { ...INSUL, pos: [0, 1.82, -0.52], rot: [0.78, 0, 0] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.10, 1.55), { ...INSUL, pos: [0, 1.82, 0.52], rot: [-0.78, 0, 0] })
+          ],
+          explodeVec: [0, 1.85, 0], layer: 'insulation', step: 3, label: '03 PALM THATCH ROOF', labelOffset: [0.85, 2.05, 0.5]
+        });
+
+        registerCadPart({
+          meshes: [makeBlueprintMesh(new THREE.BoxGeometry(2.6, 0.12, 1.75), { ...HAZ, pos: [0, 0.06, 0] })],
+          explodeVec: [0, -0.45, 0], layer: 'hazard', step: 4, label: '04 FLOOD & PEST CLEARANCE', labelOffset: [1.05, 0.22, 0.7]
+        });
+      } else if (id === 'coastal_leanto') {
+        const ltMeshes = [
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.055, 0.055, 2.5, 10), { ...BLUE, pos: [0, 1.32, 0.2], rot: [0, 0, Math.PI / 2] }),
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 8), { ...BLUE, pos: [-1.15, 0.68, 0.2] }),
+          makeBlueprintMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 8), { ...BLUE, pos: [1.15, 0.68, 0.2] })
+        ];
+        for (let x = -1.0; x <= 1.01; x += 0.4) {
+          ltMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.032, 0.032, 1.9, 8), { ...BLUE, pos: [x, 0.66, -0.45], rot: [0.78, 0, 0] }));
+        }
+        registerCadPart({ meshes: ltMeshes, explodeVec: [0, 0.85, -0.5], layer: 'frame', step: 1, label: '01 45° WINDWARD FRAME', labelOffset: [-0.8, 1.45, 0.1] });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(2.5, 0.14, 1.95), { ...INSUL, pos: [0, 0.76, -0.48], rot: [0.78, 0, 0] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.1, 0.18, 0.95), { ...INSUL, pos: [0, 0.10, -0.25] })
+          ],
+          explodeVec: [0, 1.35, -0.8], layer: 'insulation', step: 2, label: '02 WINDPROOF SKIN & BED', labelOffset: [0.85, 1.05, -0.5]
+        });
+
+        const wallMeshes = [];
+        for (let y = 0.15; y <= 0.95; y += 0.22) {
+          wallMeshes.push(makeBlueprintMesh(new THREE.CylinderGeometry(0.10, 0.10, 2.0, 10), { ...THERM, pos: [0, y, 1.75], rot: [0, 0, Math.PI / 2] }));
+        }
+        registerCadPart({ meshes: wallMeshes, explodeVec: [0, 0.55, 1.1], layer: 'thermal', step: 3, label: '03 LOG REFLECTOR WALL', labelOffset: [0, 1.15, 1.75] });
+
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.ConeGeometry(0.32, 0.58, 10), { ...HAZ, pos: [0, 0.30, 1.25] }),
+            makeBlueprintMesh(new THREE.TorusGeometry(0.45, 0.04, 8, 18), { ...HAZ, pos: [0, 0.05, 1.25], rot: [Math.PI / 2, 0, 0] })
+          ],
+          explodeVec: [0, 0.35, 0.8], layer: 'hazard', step: 4, label: '04 1.5M FIRE & RADIATION', labelOffset: [0.55, 0.55, 1.25]
+        });
+      } else {
+        // urban_rubble
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(2.8, 2.0, 0.24), { ...BLUE, pos: [0, 1.0, -1.1] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(0.24, 2.0, 2.3), { ...BLUE, pos: [-1.28, 1.0, -0.05] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(2.8, 0.16, 2.3), { ...BLUE, pos: [0, 0.08, -0.05] })
+          ],
+          explodeVec: [-0.45, 0.6, -0.5], layer: 'frame', step: 1, label: '01 LOAD-BEARING CORE', labelOffset: [-1.1, 2.05, -0.8]
+        });
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(1.5, 1.05, 0.05), { ...INSUL, pos: [0.35, 1.22, -0.92] }),
+            makeBlueprintMesh(new THREE.BoxGeometry(1.66, 1.20, 0.03), { ...INSUL, pos: [0.35, 1.22, -0.86] })
+          ],
+          explodeVec: [0, 0.5, 0.9], layer: 'insulation', step: 2, label: '02 DOUBLE-SEALED APERTURE', labelOffset: [0.5, 1.75, -0.85]
+        });
+        registerCadPart({
+          meshes: [
+            makeBlueprintMesh(new THREE.BoxGeometry(1.55, 0.08, 1.35), { ...THERM, pos: [-0.1, 0.20, 0.1] }),
+            makeBlueprintMesh(new THREE.ConeGeometry(0.95, 1.15, 4), { ...THERM, pos: [-0.1, 0.82, 0.1], rot: [0, Math.PI / 4, 0] })
+          ],
+          explodeVec: [0.5, 1.1, 0.7], layer: 'thermal', step: 3, label: '03 +6°C MICRO TENT', labelOffset: [-0.1, 1.48, 0.2]
+        });
+        registerCadPart({
+          meshes: [makeBlueprintMesh(new THREE.TorusGeometry(1.15, 0.035, 8, 32), { ...HAZ, pos: [0.1, 0.22, 0.15], rot: [Math.PI / 2, 0, 0] })],
+          explodeVec: [0, -0.4, 0.6], layer: 'hazard', step: 4, label: '04 NO-COMBUSTION ZONE', labelOffset: [1.0, 0.35, 0.8]
+        });
+      }
+
+      // Build 3D-to-2D Callout Tags
+      const ov = document.getElementById('shelterCalloutOverlay');
+      if (ov) {
+        ov.innerHTML = shParts.map((p, idx) => {
+          const cls = p.layer === 'hazard' ? 'is-hazard' : (p.layer === 'insulation' ? 'is-insul' : '');
+          return `<div id="bp-tag-${idx}" class="bp-callout"><div class="bp-callout-tag ${cls}">${p.label}</div></div>`;
+        }).join('');
+      }
+    }
+
+    function selectShelter(id) {
+      activeShelterId = id;
+      const s = SHELTERS.find(x => x.id === id) || SHELTERS[0];
+
+      document.getElementById('shelterTabs').innerHTML = SHELTERS.map(sh => `
+        <button onclick="selectShelter('${sh.id}')" class="p-3.5 text-left border transition ${
+          sh.id === id ? 'border-[#141517] bg-[#141517] text-white' : 'border-[#141517]/12 bg-white text-[#141517] hover:border-[#141517]'
+        }">
+          <div class="font-mono-tech text-[9px] ${sh.id === id ? 'text-[#D94326]' : 'text-[#6E7176]'}">${sh.dwg}</div>
+          <div class="text-xs font-semibold mt-1 leading-snug line-clamp-1">${sh.name}</div>
+        </button>
+      `).join('');
+
+      document.getElementById('shelterCode').textContent = s.code;
+      document.getElementById('shelterName').textContent = s.name;
+      const dwg = document.getElementById('bpDwgNo');
+      if (dwg) dwg.textContent = `DWG NO. ${s.dwg}`;
+
+      stopShelterAutoBuild();
+      shStepMode = 'step';
+      shStepLimit = 1;
+      shTgtExplode = 0;
+      const slider = document.getElementById('shelterExplodeSlider');
+      if (slider) slider.value = 0;
+      const expVal = document.getElementById('shelterExplodeVal');
+      if (expVal) expVal.textContent = '0%';
+
+      if (shModelRoot) buildShelterModel(id);
+
+      document.getElementById('shelterSpecCard').innerHTML = `
+        <div class="grid grid-cols-2 gap-4 pb-5 border-b border-[#141517]/10">
+          <div><div class="font-mono-tech text-[9px] text-[#6E7176]">BUILD TIME</div><div class="font-display text-lg font-semibold mt-0.5">${s.time}</div></div>
+          <div><div class="font-mono-tech text-[9px] text-[#6E7176]">RATING</div><div class="font-mono-tech text-xs font-semibold text-[#D94326] mt-1.5">${s.rating}</div></div>
+        </div>
+        <div>
+          <div class="font-mono-tech text-[10px] text-[#6E7176] mb-2">MATERIALS</div>
+          <div class="flex flex-wrap gap-1.5">${s.materials.map(m => `<span class="text-[11px] px-2.5 py-1 bg-[#F6F5F1] border border-[#141517]/10">${m}</span>`).join('')}</div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech text-[10px] text-[#6E7176]">STEP-BY-STEP ASSEMBLY (CLICK)</span>
+            <button onclick="setShelterStep('all')" class="font-mono-tech text-[9px] text-[#D94326] hover:underline">VIEW ALL</button>
+          </div>
+          ${s.steps.map((st, i) => `
+            <button onclick="setShelterStep(${i + 1})" id="spec-step-${i + 1}" class="w-full text-left p-3 border border-transparent text-xs leading-relaxed hover:bg-[#F6F5F1] transition space-y-1">
+              <div class="flex items-center justify-between font-mono-tech text-[9.5px]">
+                <span class="font-semibold text-[#D94326]">STEP 0${i + 1} · ${s.stepTitles[i]}</span>
+                <span id="spec-badge-${i + 1}" class="text-[8.5px] tracking-[0.08em] text-[#6E7176]"></span>
+              </div>
+              <div class="text-[#141517]">${st}</div>
+            </button>
+          `).join('')}
+        </div>
+        <div class="border-l-2 border-[#D94326] pl-3.5 text-xs leading-relaxed">
+          <div class="font-mono-tech text-[9px] font-semibold text-[#D94326] mb-1">HAZARD</div>
+          ${s.hazardNote}
+        </div>
+      `;
+
+      renderShelterStepUI();
+      applyCadLayers();
+    }
+
+    function onShelterExplode(val) {
+      shTgtExplode = parseFloat(val) / 100;
+      document.getElementById('shelterExplodeVal').textContent = `${Math.round(val)}%`;
+    }
+
+    function setShelterStep(step, fromAuto = false) {
+      if (!fromAuto) stopShelterAutoBuild();
+      if (step === 'all') {
+        shStepMode = 'all';
+        shStepLimit = 4;
+      } else {
+        shStepMode = 'step';
+        shStepLimit = Math.max(1, Math.min(4, Number(step)));
+      }
+      renderShelterStepUI();
+      applyCadLayers();
+    }
+
+    function stepShelterDelta(delta) {
+      stopShelterAutoBuild();
+      if (shStepMode === 'all') {
+        setShelterStep(delta > 0 ? 1 : 4);
+        return;
+      }
+      const next = shStepLimit + delta;
+      if (next >= 1 && next <= 4) {
+        setShelterStep(next);
+      } else if (next > 4) {
+        setShelterStep('all');
+      }
+    }
+
+    function renderShelterStepUI() {
+      const s = SHELTERS.find(x => x.id === activeShelterId);
+      if (!s) return;
+
+      [1, 2, 3, 4].forEach(n => {
+        const b = document.getElementById(`bpstep-${n}`);
+        const isCurrent = shStepMode === 'step' && n === shStepLimit;
+        const isDone = shStepMode === 'all' || n < shStepLimit;
+        if (b) {
+          b.className = isCurrent
+            ? 'px-2 py-1 font-mono-tech text-[9px] border border-[#D94326] bg-[#D94326] text-white font-semibold transition'
+            : (isDone
+              ? 'px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/55 bg-[#8AC8FF]/15 text-white hover:bg-[#8AC8FF]/25 transition'
+              : 'px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/55 hover:text-white transition');
+        }
+
+        const sp = document.getElementById(`spec-step-${n}`);
+        const bd = document.getElementById(`spec-badge-${n}`);
+        if (sp) {
+          sp.className = isCurrent
+            ? 'w-full text-left p-3 border border-[#D94326] bg-[#F6F5F1] text-xs leading-relaxed transition space-y-1'
+            : (isDone
+              ? 'w-full text-left p-3 border border-[#141517]/10 bg-white text-xs leading-relaxed hover:bg-[#F6F5F1] transition space-y-1'
+              : 'w-full text-left p-3 border border-transparent text-xs leading-relaxed opacity-45 hover:opacity-90 hover:bg-[#F6F5F1] transition space-y-1');
+        }
+        if (bd) {
+          bd.textContent = isCurrent ? '● ACTIVE' : (isDone ? '✓ BUILT' : 'PENDING');
+          bd.className = isCurrent
+            ? 'text-[8.5px] tracking-[0.08em] text-[#D94326] font-semibold'
+            : (isDone ? 'text-[8.5px] tracking-[0.08em] text-[#245947]' : 'text-[8.5px] tracking-[0.08em] text-[#6E7176]');
+        }
+      });
+
+      const allBtn = document.getElementById('bpstep-all');
+      if (allBtn) {
+        allBtn.className = shStepMode === 'all'
+          ? 'px-2 py-1 font-mono-tech text-[9px] border border-[#D94326] bg-[#D94326] text-white font-semibold transition'
+          : 'px-2 py-1 font-mono-tech text-[9px] border border-[#8AC8FF]/25 text-[#8AC8FF]/70 hover:text-white transition';
+      }
+
+      const badge = document.getElementById('bpHudStepBadge');
+      const title = document.getElementById('bpHudStepTitle');
+      const desc = document.getElementById('bpHudStepDesc');
+      const prevBtn = document.getElementById('btnBpPrev');
+      const nextBtn = document.getElementById('btnBpNext');
+
+      if (shStepMode === 'all') {
+        if (badge) badge.textContent = 'COMPLETE · ALL 4 STEPS';
+        if (title) title.textContent = s.name;
+        if (desc) desc.textContent = '전체 4단계 조립 완료 상태입니다. 하단 01~04 버튼이나 EXPLODE 슬라이더로 구조를 분해해 보세요.';
+        if (prevBtn) prevBtn.disabled = false;
+        if (nextBtn) { nextBtn.disabled = false; nextBtn.textContent = 'STEP 01 ↺'; }
+      } else {
+        const idx = shStepLimit - 1;
+        if (badge) badge.textContent = `STEP 0${shStepLimit} / 04`;
+        if (title) title.textContent = s.stepTitles[idx];
+        if (desc) desc.textContent = s.steps[idx];
+        if (prevBtn) prevBtn.disabled = shStepLimit <= 1;
+        if (nextBtn) {
+          nextBtn.disabled = false;
+          nextBtn.textContent = shStepLimit < 4 ? `STEP 0${shStepLimit + 1} ▶` : 'ALL ✓';
+        }
+      }
+
+      const strip = document.getElementById('shelterStepStrip');
+      if (strip) {
+        strip.innerHTML = s.stepTitles.map((st, i) => {
+          const n = i + 1;
+          const isCurrent = shStepMode === 'step' && n === shStepLimit;
+          const isDone = shStepMode === 'all' || n < shStepLimit;
+          return `
+            <button onclick="setShelterStep(${n})" class="p-3 text-left border transition ${
+              isCurrent
+                ? 'border-[#D94326] bg-[#141517] text-white'
+                : (isDone
+                  ? 'border-[#141517]/25 bg-[#F6F5F1] text-[#141517] hover:border-[#141517]'
+                  : 'border-[#141517]/10 bg-white text-[#6E7176] hover:border-[#141517]/40 hover:text-[#141517]')
+            }">
+              <div class="flex items-center justify-between font-mono-tech text-[9px]">
+                <span class="${isCurrent ? 'text-[#D94326] font-semibold' : ''}">STEP 0${n}</span>
+                <span>${isCurrent ? 'ACTIVE' : (isDone ? '✓' : '—')}</span>
+              </div>
+              <div class="text-[11px] font-semibold mt-1 leading-snug truncate">${st}</div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleShelterAutoBuild() {
+      if (shAutoBuild) { stopShelterAutoBuild(); return; }
+      shAutoBuild = true;
+      document.getElementById('btnBpPlay').textContent = '❚❚ STOP';
+      setShelterStep(1, true);
+      shAutoTimer = setInterval(() => {
+        if (shStepMode === 'all') {
+          setShelterStep(1, true);
+        } else if (shStepLimit < 4) {
+          setShelterStep(shStepLimit + 1, true);
+        } else {
+          setShelterStep('all', true);
+        }
+      }, 2100);
+    }
+
+    function stopShelterAutoBuild() {
+      shAutoBuild = false;
+      clearInterval(shAutoTimer);
+      const btn = document.getElementById('btnBpPlay');
+      if (btn) btn.textContent = '▶ AUTO BUILD';
+    }
+
+    function setShelterCameraPreset(preset) {
+      const presets = {
+        iso: { az: 0.74, el: 0.42, d: 6.2 },
+        front: { az: 0.0, el: 0.14, d: 5.9 },
+        side: { az: Math.PI / 2, el: 0.14, d: 5.9 },
+        top: { az: 0.0, el: 1.44, d: 6.5 }
+      };
+      const p = presets[preset];
+      if (!p) return;
+      shTgtAz = p.az; shTgtEl = p.el; shTgtDist = p.d;
+      ['iso', 'front', 'side', 'top'].forEach(k => {
+        const b = document.getElementById(`cam-${k}`);
+        if (!b) return;
+        b.className = k === preset
+          ? 'px-2 py-1 font-mono-tech text-[9px] bg-[#8AC8FF]/20 border border-[#8AC8FF]/50 text-white transition'
+          : 'px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition';
+      });
+    }
+
+    function toggleShelterWireframe() {
+      shWireOnly = !shWireOnly;
+      const b = document.getElementById('btnBpWire');
+      if (b) {
+        b.className = shWireOnly
+          ? 'ml-1 px-2 py-1 font-mono-tech text-[9px] bg-[#D94326] border border-[#D94326] text-white transition'
+          : 'ml-1 px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition';
+      }
+      applyCadLayers();
+    }
+
+    function toggleShelterCallouts() {
+      shShowTags = !shShowTags;
+      const b = document.getElementById('btnBpTags');
+      if (b) {
+        b.className = shShowTags
+          ? 'px-2 py-1 font-mono-tech text-[9px] bg-[#8AC8FF]/20 border border-[#8AC8FF]/50 text-white transition'
+          : 'px-2 py-1 font-mono-tech text-[9px] bg-[#07101C]/70 border border-[#8AC8FF]/25 text-[#8AC8FF]/80 hover:text-white transition';
+      }
+      const ov = document.getElementById('shelterCalloutOverlay');
+      if (ov) ov.style.opacity = shShowTags ? '1' : '0';
+    }
+
+    function toggleCadLayer(layer) {
+      cadLayers[layer] = !cadLayers[layer];
+      document.getElementById(`cadbtn-${layer}`).classList.toggle('active', cadLayers[layer]);
+      applyCadLayers();
+    }
+
+    function applyCadLayers() {
+      shParts.forEach((p, idx) => {
+        const isCurrentStep = shStepMode === 'step' && p.step === shStepLimit;
+        const isEarlierStep = shStepMode === 'step' && p.step < shStepLimit;
+
+        p.edgeLines.forEach(edge => {
+          if (isCurrentStep && ACTIVE_STEP_EDGE_COLOR) {
+            edge.material.color.copy(ACTIVE_STEP_EDGE_COLOR);
+            edge.material.opacity = 1.0;
+          } else {
+            edge.material.color.copy(edge.userData.origColor);
+            edge.material.opacity = isEarlierStep ? 0.56 : 0.94;
+          }
+        });
+
+        const tag = document.getElementById(`bp-tag-${idx}`);
+        if (tag) {
+          const inner = tag.querySelector('.bp-callout-tag');
+          if (inner) inner.classList.toggle('is-active-step', isCurrentStep);
+        }
+      });
+    }
+
+    function animateShelter3D() {
+      requestAnimationFrame(animateShelter3D);
+      if (currentModule !== 'shelter' || !shRenderer || !shCamera) return;
+
+      shAz += (shTgtAz - shAz) * 0.1;
+      shEl += (shTgtEl - shEl) * 0.1;
+      shDist += (shTgtDist - shDist) * 0.1;
+      shExplode += (shTgtExplode - shExplode) * 0.12;
+
+      shCamera.position.set(
+        shDist * Math.cos(shEl) * Math.sin(shAz),
+        shDist * Math.sin(shEl) + 0.65,
+        shDist * Math.cos(shEl) * Math.cos(shAz)
+      );
+      shCamera.lookAt(0, 0.78, 0);
+
+      const readout = document.getElementById('bpCamReadout');
+      if (readout) {
+        const azDeg = String(((Math.round(shAz * 180 / Math.PI) % 360) + 360) % 360).padStart(3, '0');
+        const elDeg = String(Math.round(shEl * 180 / Math.PI)).padStart(3, '0');
+        const stepTxt = shStepMode === 'all' ? 'ALL' : `0${shStepLimit}/04`;
+        readout.textContent = `AZ ${azDeg}° · EL ${elDeg}° · STEP ${stepTxt} · EXPLODE ${Math.round(shExplode * 100)}%`;
+      }
+
+      const wrap = document.getElementById('shelterCadViewport');
+      const w = wrap ? wrap.clientWidth : 0, h = wrap ? wrap.clientHeight : 0;
+
+      shParts.forEach((p, idx) => {
+        const shouldShow = cadLayers[p.layer] && (shStepMode === 'all' || p.step <= shStepLimit);
+        const targetAnim = shouldShow ? 1.0 : 0.0;
+        p.animProgress += (targetAnim - p.animProgress) * 0.11;
+
+        const isVisible = p.animProgress > 0.02;
+        p.group.visible = isVisible;
+
+        const entryOffset = 1.0 - p.animProgress;
+        const totalOffset = shExplode + entryOffset * 1.15;
+        p.group.position.copy(p.basePos).addScaledVector(p.explodeVec, totalOffset);
+
+        const isCurrentStep = shStepMode === 'step' && p.step === shStepLimit;
+        const isEarlierStep = shStepMode === 'step' && p.step < shStepLimit;
+
+        p.fillMeshes.forEach(m => {
+          const base = shWireOnly ? 0.0 : m.userData.baseOpacity * (isCurrentStep ? 1.3 : (isEarlierStep ? 0.55 : 1.0));
+          m.material.opacity = base * p.animProgress;
+        });
+
+        const guideAlpha = Math.max(
+          shExplode > 0.03 ? Math.min(0.75, shExplode * 0.9) : 0,
+          (entryOffset > 0.03 && p.animProgress > 0.05) ? Math.min(0.85, entryOffset * 1.4) : 0
+        );
+        p.guideLine.visible = isVisible && guideAlpha > 0.01;
+        p.guideLine.material.opacity = guideAlpha;
+
+        const tag = document.getElementById(`bp-tag-${idx}`);
+        if (tag) {
+          if (shShowTags && p.label && isVisible && p.animProgress > 0.45 && w > 0) {
+            tag.style.display = 'block';
+            const wp = p.group.position.clone().add(p.labelOffset);
+            wp.project(shCamera);
+            const sx = (wp.x * 0.5 + 0.5) * w;
+            const sy = (-wp.y * 0.5 + 0.5) * h;
+            const inBounds = wp.z < 1 && sx > 32 && sx < w - 32 && sy > 42 && sy < h - 118;
+            tag.style.opacity = inBounds ? String(Math.min(1, p.animProgress)) : '0';
+            tag.style.left = `${sx}px`;
+            tag.style.top = `${sy}px`;
+          } else {
+            tag.style.display = 'none';
+          }
+        }
+      });
+
+      shRenderer.render(shScene, shCamera);
+    }
+
+    /* ======================================================================
+       7. MODULE 05 — SURVIVAL CRAFTING MATRIX & FIELD SUBSTITUTES
+       ====================================================================== */
+    const MATERIAL_SUBSTITUTES = {
+      pet: '대나무 통 · 대형 텀블러 · 절단한 우유팩',
+      charcoal: '완전 연소된 모닥불 검댕 · 정수기 폐필터 내부 활성탄',
+      sand: '깨끗한 강변 자갈 · 굵은 흙 + 마른 풀 다층 구조',
+      wood: '건조된 칡뿌리 · 마른 소나무·삼나무 죽은 가지',
+      cord: '신발끈 · 옷을 길게 찢어 꼬은 천끈 · 칡 덩굴 껍질',
+      knife: '깨진 유리 조각(천으로 손잡이 감싸기) · 날카로운 편마암',
+      plastic: '대형 투명 비닐봉지 · 비상 우의 · 랩 다중 겹침',
+      cup: '금속 반합 · 밑면을 자른 캔 · 속을 판 통나무 그릇',
+      stone: '흙을 채운 주머니 · 묵직한 나뭇가지 뭉치',
+      shovel: '단단한 납작 돌 · 끝을 깎은 경목 막대기(디깅 스틱)',
+      flint: '1회용 라이터(가스 소진 시 부싯돌) · 돋보기 · 건전지+호일',
+      cloth: '면 티셔츠 · 손수건 · 깨끗한 양말 · 커피 필터',
+      blanket: '방수 돗자리 · 대형 비닐 타프 · 판초 우의',
+      logs: '굵은 죽은 나뭇가지 다발 · 폐목재 파렛트',
+      leaves: '마른 솔잎 · 억새 · 골판지 조각 · 신문지 뭉치',
+      can: '음료 캔 하단 · 참치 캔 · 내열 세라믹 컵',
+      oil: '참치캔 기름 · 버터 · 동물성 지방 · 녹인 양초',
+      tape: '절연 테이프 · 의료용 반창고 · 젖은 천 매듭 결속'
+    };
+
+    function matSvg(type) {
+      const m = {
+        pet: `<rect x="7" y="4" width="6" height="3"/><path d="M5 9 H15 V17 H5 Z"/>`,
+        charcoal: `<polygon points="10,3 17,8 14,17 6,17 3,8"/>`,
+        sand: `<path d="M3 16 L10 5 L17 16 Z"/><line x1="6" y1="13" x2="14" y2="13"/>`,
+        wood: `<rect x="3" y="7" width="14" height="6"/><line x1="7" y1="7" x2="7" y2="13"/>`,
+        cord: `<path d="M4 15 C4 7 16 13 16 5"/><circle cx="10" cy="10" r="3"/>`,
+        knife: `<path d="M4 16 L15 5 L17 7 L8 16 Z"/>`,
+        plastic: `<rect x="3" y="4" width="14" height="12"/><line x1="3" y1="10" x2="17" y2="10"/>`,
+        cup: `<path d="M5 5 H15 L14 16 H6 Z"/>`,
+        stone: `<polygon points="5,15 4,9 10,5 16,9 15,15"/>`,
+        shovel: `<line x1="10" y1="3" x2="10" y2="11"/><path d="M6 11 H14 L12 17 H8 Z"/>`,
+        flint: `<polygon points="11,3 5,11 10,11 9,17 15,9 10,9"/>`,
+        cloth: `<rect x="4" y="4" width="12" height="12"/><line x1="4" y1="8" x2="16" y2="8"/><line x1="8" y1="4" x2="8" y2="16"/>`,
+        blanket: `<rect x="3" y="4" width="14" height="12"/><line x1="3" y1="16" x2="17" y2="4"/>`,
+        logs: `<circle cx="7" cy="13" r="3"/><circle cx="13" cy="13" r="3"/><circle cx="10" cy="7" r="3"/>`,
+        leaves: `<path d="M5 15 C5 7 11 4 16 5 C16 11 12 15 5 15 Z"/>`,
+        can: `<ellipse cx="10" cy="5" rx="5" ry="2"/><path d="M5 5 V15 C5 16.5 15 16.5 15 15 V5"/>`,
+        oil: `<path d="M10 3 C10 3 5 10 5 13 C5 15.8 7.2 17 10 17 C12.8 17 15 15.8 15 13 C15 10 10 3 10 3 Z"/>`,
+        tape: `<circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2.5"/>`
+      };
+      return `<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2">${m[type] || m.stone}</svg>`;
+    }
+
+    const MATERIALS = [
+      { id: 'pet', ko: '페트병' }, { id: 'charcoal', ko: '숯/활성탄' }, { id: 'sand', ko: '모래·자갈' },
+      { id: 'wood', ko: '건조 목재' }, { id: 'cord', ko: '파라코드' }, { id: 'knife', ko: '나이프' },
+      { id: 'plastic', ko: '투명 비닐' }, { id: 'cup', ko: '수집 용기' }, { id: 'stone', ko: '돌멩이' },
+      { id: 'shovel', ko: '야전삽' }, { id: 'flint', ko: '파이어스타터' }, { id: 'cloth', ko: '면천/거즈' },
+      { id: 'blanket', ko: '은박 담요' }, { id: 'logs', ko: '통나무' }, { id: 'leaves', ko: '마른 낙엽' },
+      { id: 'can', ko: '금속 캔' }, { id: 'oil', ko: '식용유/왁스' }, { id: 'tape', ko: '덕트 테이프' }
+    ];
+
+    const RECIPES = [
+      {
+        id: 'r1', code: 'SCH-01', name: '다층 페트병 정수기', cat: 'WATER FILTRATION', req: ['pet', 'charcoal', 'sand'],
+        physics: '모래·자갈의 물리적 여과로 부유물을 제거하고 숯의 다공성 표면이 유기물·악취를 흡착합니다. 여과 후 반드시 1분 이상 끓여 음용하십시오.',
+        steps: ['페트병 하단을 절단해 역방향 깔때기 구조를 만듭니다.', '병목 내부에 숯가루 → 고운 모래 → 자갈 순으로 3단 적층합니다.', '탁수를 천천히 주입해 1차 여과 후 반드시 끓여 음용합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><g stroke="#141517" stroke-width="1.3" fill="none"><path d="M120 24 H220 V110 L184 148 V164 H156 V148 L120 110 Z" fill="#FFFFFF"/><rect x="122" y="42" width="96" height="32" fill="#F6F5F1"/><path d="M122 74 H218 V110 L192 136 H148 L122 110 Z" fill="#141517" opacity="0.14"/><path d="M142 176 H198 L192 204 H148 Z" fill="#141517" opacity="0.06"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><line x1="220" y1="58" x2="262" y2="58" stroke="#141517" opacity="0.35"/><text x="270" y="62">01 GRAVEL & SAND LAYER</text><line x1="210" y1="100" x2="262" y2="100" stroke="#141517" opacity="0.35"/><text x="270" y="104">02 CHARCOAL ADSORPTION</text><line x1="184" y1="154" x2="262" y2="154" stroke="#141517" opacity="0.35"/><text x="270" y="158">03 INVERTED PET FUNNEL</text><line x1="198" y1="190" x2="262" y2="190" stroke="#D94326"/><text x="270" y="194" fill="#D94326">04 BOIL 60 SEC BEFORE USE</text></g></svg>`
+      },
+      {
+        id: 'r2', code: 'SCH-02', name: '보우드릴 마찰 발화기', cat: 'THERMAL IGNITION', req: ['wood', 'cord', 'knife'],
+        physics: '활대의 왕복 운동을 스핀들의 고속 회전으로 변환해 400℃ 이상의 목재 마찰열을 생성, 탄화 목분 불씨를 얻습니다.',
+        steps: ['나이프로 건조 목재 화판에 V자 노치를 파고 스핀들 끝을 깎습니다.', '활대에 파라코드를 묶어 스핀들을 한 바퀴 감아 고정합니다.', '수직 하중을 가하며 활을 일정하게 왕복해 불씨를 생성합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><g stroke="#141517" stroke-width="1.3" fill="none"><rect x="80" y="162" width="160" height="20" fill="#FFFFFF"/><rect x="154" y="60" width="12" height="102" fill="#F6F5F1"/><path d="M64 114 Q160 64 256 114" stroke-width="2.2"/><line x1="64" y1="114" x2="256" y2="114" stroke="#6E7176" stroke-dasharray="4 3"/><circle cx="160" cy="182" r="5" fill="#D94326" stroke="none"/></g><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="282" y="74">01 BOW + CORDAGE TENSION</text><text x="282" y="116">02 SPINDLE ROTATION AXIS</text><text x="282" y="172" fill="#D94326">03 V-NOTCH EMBER (>400°C)</text></g></svg>`
+      },
+      {
+        id: 'r3', code: 'SCH-03', name: '태양열 지면 증류기', cat: 'SOLAR DESALINATION', req: ['plastic', 'cup', 'stone'],
+        physics: '밀폐 구덩이 내부의 온실 효과로 토양·해수 수분을 증발시킨 뒤, 차가운 비닐 하면에 응결시켜 담수를 회수합니다.',
+        steps: ['지름 90cm 구덩이 중앙에 수집 용기를 배치합니다.', '투명 비닐로 구덩이를 덮고 가장자리를 흙으로 완전 밀폐합니다.', '용기 직상부 비닐 중앙에 돌멩이를 올려 원뿔형 낙하점을 형성합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><path d="M24 90 H96 L132 180 H238 L274 90 H340" fill="none" stroke="#141517" stroke-width="1.4"/><path d="M168 148 H202 L198 178 H172 Z" fill="#141517" opacity="0.08" stroke="#141517"/><path d="M90 90 L185 126 L280 90" fill="none" stroke="#D94326" stroke-width="1.8"/><circle cx="185" cy="120" r="4.5" fill="#141517"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="310" y="74">01 SEALED MEMBRANE</text><text x="310" y="120" fill="#D94326">02 CONDENSATION APEX</text><text x="310" y="166">03 DISTILLED VESSEL</text></g></svg>`
+      },
+      {
+        id: 'r4', code: 'SCH-04', name: '다코타 지하 화덕', cat: 'STEALTH COMBUSTION', req: ['shovel', 'wood', 'flint'],
+        physics: '지하 공기 유입 터널이 벤추리 효과를 일으켜 산소를 강제 공급, 불빛과 연기를 최소화하면서 고화력을 유지합니다.',
+        steps: ['깊이 30cm 주 화덕과 바람 방향 경사 공기 터널을 연결 굴착합니다.', '주 화덕 바닥에 건조 목재를 넣고 파이어스타터로 점화합니다.', '사용 후 흙으로 완전 매립해 잔불을 차단합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><path d="M24 86 H96 L124 168 H198 V86 H320" fill="none" stroke="#141517" stroke-width="1.5"/><path d="M84 66 L128 154 H178" fill="none" stroke="#6E7176" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M178 116 C166 136 170 160 178 160 C186 160 190 136 178 116 Z" fill="#D94326"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="242" y="72" fill="#6E7176">01 AIR INTAKE TUNNEL</text><text x="242" y="122" fill="#D94326">02 SUBSURFACE CHAMBER</text><text x="242" y="168">03 LOW-SMOKE VENTURI</text></g></svg>`
+      },
+      {
+        id: 'r5', code: 'SCH-05', name: '비상 활성탄 방진 마스크', cat: 'RESPIRATORY SHIELD', req: ['cloth', 'charcoal', 'cord'],
+        physics: '다층 면천이 조대 분진을 거르고, 내부 활성탄(숯) 층이 연기 입자와 유해 냄새를 일시적으로 흡착합니다.',
+        steps: ['면천/거즈를 4겹 이상 접고 내부에 숯가루를 얇게 도포합니다.', '비강과 구강을 밀착 차폐하도록 접고 양측에 끈을 결속합니다.', '화재 연기 탈출 시 단기 대피용으로만 사용하십시오.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><rect x="108" y="62" width="124" height="88" fill="#FFFFFF" stroke="#141517" stroke-width="1.5"/><rect x="128" y="80" width="84" height="52" fill="#141517" opacity="0.12" stroke="#141517" stroke-dasharray="3 3"/><path d="M108 80 Q70 80 70 106 Q70 132 108 132 M232 80 Q270 80 270 106 Q270 132 232 132" fill="none" stroke="#141517" stroke-width="1.4"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="292" y="84">01 MULTI-PLY COTTON</text><text x="292" y="116">02 CHARCOAL CORE</text><text x="292" y="148" fill="#D94326">03 ESCAPE ONLY</text></g></svg>`
+      },
+      {
+        id: 'r6', code: 'SCH-06', name: '은박 담요 빗물 집수장치', cat: 'RAINWATER HARVEST', req: ['blanket', 'cord', 'cup'],
+        physics: '비투수성 알루미늄 증착 필름의 경사면을 활용해 강우 시 단시간에 다량의 빗물을 수집 용기로 유도합니다.',
+        steps: ['은박 담요 4개 모서리에 작은 돌을 감싸 파라코드로 결속합니다.', '한쪽 끝이 낮아지도록 경사지게 고정합니다.', '최저점 아래에 수집 용기를 배치해 빗물을 회수합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><line x1="74" y1="154" x2="234" y2="52" stroke="#141517" stroke-width="2.6"/><line x1="234" y1="52" x2="234" y2="180" stroke="#141517" stroke-dasharray="4 3"/><path d="M56 164 H94 L90 194 H60 Z" fill="#141517" opacity="0.08" stroke="#141517"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="266" y="74">01 TENSIONED ANCHOR</text><text x="266" y="120" fill="#D94326">02 FOIL RUNOFF SLOPE</text><text x="266" y="172">03 RESERVOIR VESSEL</text></g></svg>`
+      },
+      {
+        id: 'r7', code: 'SCH-07', name: '낙엽 고상 단열 침상', cat: 'THERMAL INSULATION', req: ['logs', 'leaves', 'cord'],
+        physics: '통나무 프레임으로 지면과 이격하고 30cm 이상의 정지 공기층(낙엽)을 형성해 지면 전도 열손실을 80% 이상 차단합니다.',
+        steps: ['통나무 골조를 사각형 프레임으로 배치하고 파라코드로 결속합니다.', '프레임 내부에 마른 낙엽과 솔가지를 35cm 이상 수북이 채웁니다.', '압축 후에도 최소 20cm 두께가 유지되도록 보충합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><rect x="60" y="122" width="210" height="44" fill="#245947" opacity="0.14" stroke="#245947" stroke-width="1.3"/><circle cx="72" cy="174" r="9.5" fill="#FFFFFF" stroke="#141517" stroke-width="1.4"/><circle cx="258" cy="174" r="9.5" fill="#FFFFFF" stroke="#141517" stroke-width="1.4"/><line x1="40" y1="184" x2="290" y2="184" stroke="#141517" stroke-width="1.4"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="300" y="136" fill="#245947">01 30CM DEAD-AIR LAYER</text><text x="300" y="174">02 TIMBER ELEVATION</text></g></svg>`
+      },
+      {
+        id: 'r8', code: 'SCH-08', name: '비상 식용유 심지 램프', cat: 'EMERGENCY LIGHTING', req: ['can', 'cloth', 'oil'],
+        physics: '면천 심지의 모세관 현상으로 식용유를 지속적으로 끌어올려 안정적이고 긴 연소 시간을 확보합니다.',
+        steps: ['금속 캔에 식용유 또는 녹인 양초를 2/3 높이로 채웁니다.', '면천을 단단히 꼬아 심지를 만들고 기름에 적셔 고정합니다.', '심지 끝을 5mm만 노출해 점화하고 불연성 바닥에 배치합니다.'],
+        svg: `<svg viewBox="0 0 500 215" class="w-full h-auto"><rect x="116" y="94" width="94" height="90" fill="#FFFFFF" stroke="#141517" stroke-width="1.5"/><rect x="118" y="130" width="90" height="52" fill="#141517" opacity="0.08"/><rect x="159" y="74" width="8" height="88" fill="#F6F5F1" stroke="#141517"/><path d="M163 38 C150 58 154 74 163 74 C172 74 176 58 163 38 Z" fill="#D94326"/><g font-family="JetBrains Mono" font-size="9.5" fill="#141517"><text x="242" y="70" fill="#D94326">01 5MM CAPILLARY WICK</text><text x="242" y="120">02 LIPID RESERVOIR</text><text x="242" y="166">03 METAL CAN HOUSING</text></g></svg>`
+      }
+    ];
+
+    let benchSlots = ['pet', 'charcoal', 'sand'];
+    const unlockedSet = new Set(['r1']);
+    let currentRecipeId = 'r1';
+
+    function renderCrafting() {
+      document.getElementById('craftCountBadge').textContent = `0${unlockedSet.size} / 0${RECIPES.length}`;
+      let sHtml = '';
+      for (let i = 0; i < 3; i++) {
+        const m = MATERIALS.find(x => x.id === benchSlots[i]);
+        sHtml += m
+          ? `<button onclick="removeBenchSlot(${i})" class="h-20 border border-[#141517] bg-[#F6F5F1] flex flex-col items-center justify-center p-2 hover:border-[#D94326] transition">${matSvg(m.id)}<span class="text-[11px] font-semibold mt-1.5">${m.ko}</span></button>`
+          : `<div class="h-20 border border-dashed border-[#141517]/20 flex items-center justify-center font-mono-tech text-xs text-[#6E7176]">+</div>`;
+      }
+      document.getElementById('benchSlots').innerHTML = sHtml;
+
+      document.getElementById('materialsGrid').innerHTML = MATERIALS.map(m => `
+        <button onclick="addBenchMat('${m.id}')" class="p-2.5 border border-[#141517]/10 bg-white hover:border-[#141517] flex flex-col items-center text-center transition">
+          ${matSvg(m.id)}
+          <span class="text-[10px] font-medium mt-1 leading-tight">${m.ko}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('recipeIndexList').innerHTML = RECIPES.map(r => `
+        <button onclick="inspectRecipe('${r.id}')" class="w-full py-3 px-2 text-left flex items-center justify-between transition ${
+          r.id === currentRecipeId ? 'text-[#D94326] font-semibold' : 'text-[#141517] hover:text-[#D94326]'
+        }">
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-mono-tech text-[10px] opacity-55">${r.code}</span>
+            <span class="text-xs">${r.name}</span>
+          </div>
+          <span class="font-mono-tech text-[10px] opacity-50">${unlockedSet.has(r.id) ? '●' : '○'}</span>
+        </button>
+      `).join('');
+    }
+
+    function addBenchMat(id) { if (benchSlots.length < 3 && !benchSlots.includes(id)) { benchSlots.push(id); renderCrafting(); } }
+    function removeBenchSlot(i) { benchSlots.splice(i, 1); renderCrafting(); }
+    function clearBench() { benchSlots = []; document.getElementById('benchStatus').classList.add('hidden'); renderCrafting(); }
+
+    function assembleCraft() {
+      const key = [...benchSlots].sort().join(',');
+      const match = RECIPES.find(r => [...r.req].sort().join(',') === key);
+      const st = document.getElementById('benchStatus');
+      st.classList.remove('hidden');
+      if (match) {
+        unlockedSet.add(match.id); currentRecipeId = match.id;
+        st.className = 'font-mono-tech text-[11px] p-3 border-l-2 border-[#245947] bg-[#F6F5F1] text-[#245947]';
+        st.textContent = `VERIFIED · ${match.code} ${match.name}`;
+        renderCrafting(); renderSchematic(match);
+      } else {
+        st.className = 'font-mono-tech text-[11px] p-3 border-l-2 border-[#D94326] bg-[#F6F5F1] text-[#D94326]';
+        st.textContent = 'INVALID COMBINATION · SELECT FROM INDEX BELOW';
+      }
+    }
+
+    function inspectRecipe(id) {
+      const r = RECIPES.find(x => x.id === id);
+      if (!r) return;
+      benchSlots = [...r.req]; unlockedSet.add(r.id); currentRecipeId = r.id;
+      document.getElementById('benchStatus').classList.add('hidden');
+      renderCrafting(); renderSchematic(r);
+    }
+
+    function renderSchematic(r) {
+      document.getElementById('schematicViewer').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#141517]/10 pb-5 mb-6">
+          <div>
+            <div class="font-mono-tech text-[10px] tracking-[0.14em] text-[#D94326]">${r.code} · ${r.cat}</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold mt-1">${r.name}</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${r.req.map(id => `<span class="text-[11px] px-2.5 py-1 bg-[#F6F5F1] border border-[#141517]/10">${MATERIALS.find(x => x.id === id).ko}</span>`).join('')}
+          </div>
+        </div>
+        <div class="cad-grid p-5 mb-6">${r.svg}</div>
+        <div class="border-l-2 border-[#141517] pl-4 text-xs leading-[1.8] text-[#141517] mb-6">
+          <div class="font-mono-tech text-[9px] text-[#6E7176] mb-1">FIELD PHYSICS</div>
+          ${r.physics}
+        </div>
+        <div class="space-y-3">
+          <div class="font-mono-tech text-[10px] text-[#6E7176]">FABRICATION SEQUENCE</div>
+          ${r.steps.map((s, i) => `<div class="flex gap-3 text-xs leading-relaxed"><span class="font-mono-tech font-semibold text-[#D94326]">0${i + 1}</span><span>${s}</span></div>`).join('')}
+        </div>
+        <div class="mt-7 pt-5 border-t border-[#141517]/10 space-y-2.5">
+          <div class="font-mono-tech text-[10px] text-[#6E7176]">FIELD SUBSTITUTES · 현장 대체 가능 물품</div>
+          <div class="grid grid-cols-1 gap-2">
+            ${r.req.map(id => {
+              const m = MATERIALS.find(x => x.id === id);
+              return `<div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 text-xs bg-[#F6F5F1] px-3.5 py-2.5">
+                <span class="font-semibold shrink-0 w-24">${m ? m.ko : id}</span>
+                <span class="text-[#6E7176]">→ ${MATERIAL_SUBSTITUTES[id] || '현장 가용 유사 자재 활용'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ======================================================================
+       9. BOOTSTRAP ON WINDOW LOAD
+       ====================================================================== */
+    window.onload = function () {
+      initOrbitalEarth();
+      renderRegionStrip();
+      syncUserGPS(false);
+      updateSolarTelemetry();
+      animateOrbital();
+
+      selectKrZone('urban');
+      renderBotanicalPlates();
+      selectDefenseTab('airraid');
+      renderPackCalibrator();
+
+      selectHanok('gwanbuk');
+      selectShelter('korea_aframe');
+      initShelter3D();
+
+      renderCrafting();
+      renderSchematic(RECIPES[0]);
+    };
+  </script>
+</body>
+</html>
